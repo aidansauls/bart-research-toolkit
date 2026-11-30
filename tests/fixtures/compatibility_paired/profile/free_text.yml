@@ -1,0 +1,15 @@
+# Fictional legacy-interface regression contract; not a study profile.
+accept_unreviewed_suggestions: false
+fields:
+  education_field:
+    source_column: education_field
+    exact_matches:
+      Materials:
+      - metallurgy
+      Sound studies:
+      - acoustics
+    categories:
+      Materials:
+      - \bmetallurg
+      Sound studies:
+      - \bacoustic

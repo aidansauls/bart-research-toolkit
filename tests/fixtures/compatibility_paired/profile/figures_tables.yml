@@ -1,0 +1,104 @@
+# Fictional legacy-interface regression contract; not a study profile.
+tables:
+  csv: true
+  png: true
+  docx: true
+  xlsx: true
+  max_rows: 65
+  font_size: 10
+  enabled:
+  - experiment_overall
+  - outcome_descriptives
+  - primary_secondary_tests
+  - survey_frequencies
+  - experiment_by_order
+  - age_exact
+  - age_bands
+  - demographic_condition_effects
+  - cohort_flow
+  - trial_descriptives
+  - postburst_change
+  - exploratory_correlations
+  - experiment_correlations
+  - exploratory_regressions
+  - demographic_associations
+  - demographic_adjusted_sensitivity
+  - demographic_continuous_associations
+  - demographic_disclosure_sensitivity
+  sets:
+    summary:
+    - experiment_overall
+    - outcome_descriptives
+    - primary_secondary_tests
+    supplementary:
+    - survey_frequencies
+    - experiment_by_order
+    - age_exact
+    - age_bands
+    - demographic_condition_effects
+    diagnostics:
+    - cohort_flow
+    - trial_descriptives
+    - postburst_change
+    - exploratory_correlations
+    - experiment_correlations
+    - exploratory_regressions
+    - demographic_associations
+    - demographic_adjusted_sensitivity
+    - demographic_continuous_associations
+    - demographic_disclosure_sensitivity
+figures:
+  png: true
+  svg: false
+  dpi: 160
+  width: 7.4
+  height: 4.8
+  base_font_size: 12
+  enabled:
+  - bar_mean_se
+  - paired_estimation
+  - starting_order
+  - secondary_actual_mean
+  - secondary_earned_dollars
+  - secondary_exploded_count
+  - secondary_intended_sd
+  - age_band_counts
+  - condition_violin
+  - condition_scatter
+  - difference_histogram
+  - trial_trajectory
+  - exploratory_subgroup_means
+  - outcome_correlation_map
+  - demographic_condition_profile
+  sets:
+    summary:
+    - bar_mean_se
+    - paired_estimation
+    supplementary:
+    - starting_order
+    - secondary_actual_mean
+    - secondary_earned_dollars
+    - secondary_exploded_count
+    - secondary_intended_sd
+    - age_band_counts
+    diagnostics:
+    - condition_violin
+    - condition_scatter
+    - difference_histogram
+    - trial_trajectory
+    - exploratory_subgroup_means
+    - outcome_correlation_map
+    - demographic_condition_profile
+  show_title: false
+  show_caption: false
+  show_subtitle: false
+  manuscript_ready: true
+  demographic_profile_field: age_group
+  demographic_profile_outcome: actual_mean
+colors:
+  intervention: '#7951A8'
+  control: '#29867B'
+  soft: '#E6E1EF'
+organization:
+  archive_previous_assets: true
+  grouped: true

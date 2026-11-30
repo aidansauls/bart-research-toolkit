@@ -1,0 +1,5 @@
+mode: interactive
+allow_automatic: false
+exclude_mechanical_mismatches: true
+show_color_responses_at_start: false
+add_verified_categories_to_demographics: false

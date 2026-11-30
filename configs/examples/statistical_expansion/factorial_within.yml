@@ -1,0 +1,18 @@
+# Participant-cell input, one aggregate per participant per cell. Not a raw study profile.
+participant_id: participant_id
+cell: cell
+outcome: value
+analysis:
+  confidence: 0.95
+  minimum_n: 5
+  adjustments: [bonferroni, holm]
+contrasts:
+  - label: A main effect (equal weighting)
+    family: planned_factorial
+    weights: {A0B0: -0.5, A0B1: -0.5, A1B0: 0.5, A1B1: 0.5}
+  - label: B main effect (equal weighting)
+    family: planned_factorial
+    weights: {A0B0: -0.5, A0B1: 0.5, A1B0: -0.5, A1B1: 0.5}
+  - label: A by B difference of differences
+    family: planned_factorial
+    weights: {A0B0: 1, A0B1: -1, A1B0: -1, A1B1: 1}

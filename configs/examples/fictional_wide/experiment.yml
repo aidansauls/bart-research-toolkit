@@ -1,0 +1,56 @@
+source:
+  format: wide
+  path: example_data/fictional_wide.csv
+  id_column: session_key
+  order_column: allocation
+  group_labels:
+    A: Steady first
+    B: Variable first
+  order_conditions:
+    A:
+    - steady
+    - variable
+    B:
+    - variable
+    - steady
+  templates:
+    steady:
+    - steady_choice_%02d
+    variable:
+    - variable_choice_%02d
+design:
+  type: within
+  condition_names:
+  - steady
+  - variable
+  trials_per_condition: 9
+  min_target: 1
+  max_target: 72
+mechanics:
+  response_type: intended
+  threshold_source: fixed
+  fixed_thresholds:
+    steady:
+    - 27
+    - 39
+    - 25
+    - 67
+    - 37
+    - 66
+    - 47
+    - 41
+    - 43
+    variable:
+    - 42
+    - 50
+    - 22
+    - 33
+    - 46
+    - 48
+    - 50
+    - 28
+    - 51
+  threshold_triggers_burst: true
+  include_burst_pump_in_actual: true
+  cents_per_pump: 7
+  burst_payout_cents: 0

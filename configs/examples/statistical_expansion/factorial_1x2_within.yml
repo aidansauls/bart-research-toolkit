@@ -1,0 +1,23 @@
+participant_id: participant_id
+outcome: mean_intended_pumps
+factors:
+  color:
+    type: within
+    levels:
+    - gray
+    - red
+analysis:
+  minimum_n: 5
+  confidence: 0.95
+  adjustments:
+  - bonferroni
+  - holm
+  - BH
+  figures: true
+contrasts:
+- label: Red minus gray
+  family: planned
+  weights:
+    color:
+      gray: -1
+      red: 1

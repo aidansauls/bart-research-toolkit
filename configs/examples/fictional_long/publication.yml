@@ -1,0 +1,16 @@
+enabled: true
+styles:
+- bar
+combinations: false
+secondary_panels: false
+all_outcome_panels: false
+selected_panels: false
+expanded_cohorts: false
+exploratory: false
+diagnostics: true
+shareable_candidate: false
+export_packages: false
+simulation: false
+colors:
+  control: '#C39237'
+  treatment: '#197C89'

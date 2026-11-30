@@ -1,0 +1,178 @@
+# Independently chosen hypothetical planning inputs; not empirical estimates.
+planning:
+  test: paired_t
+  effects:
+  - 0.3
+  - 0.55
+  - 0.75
+  alpha: 0.05
+  alternative: two.sided
+  bonferroni_family: 1
+  target_power:
+  - 0.5
+  - 0.6
+  - 0.7
+  - 0.8
+  - 0.9
+  - 0.95
+  n_grid:
+  - 12
+  - 24
+  - 36
+  - 48
+  - 72
+  - 96
+  - 144
+  - 216
+  - 320
+  - 480
+  - 640
+  allocation_ratio: 1
+  loss_fraction: 0.12
+extended_planning:
+  enabled: true
+  max_n: 1500
+  target_power:
+  - 0.8
+  - 0.9
+  - 0.95
+  power:
+  - id: three_independent_groups
+    test: one_way_anova
+    groups: 3
+    effect: 0.25
+    n_grid:
+    - 10
+    - 20
+    - 30
+    - 50
+    - 75
+    - 100
+    - 150
+    - 200
+    loss_fraction: 0.1
+  - id: pearson_association
+    test: pearson_correlation
+    effect: 0.3
+    n_grid:
+    - 15
+    - 30
+    - 50
+    - 80
+    - 120
+    - 200
+    - 300
+  - id: categorical_association
+    test: chi_square
+    df: 2
+    effect: 0.3
+    n_grid:
+    - 20
+    - 40
+    - 60
+    - 100
+    - 150
+    - 200
+    - 300
+  - id: incremental_regression
+    test: regression_f2
+    tested_predictors: 2
+    total_predictors: 4
+    effect: 0.15
+    n_grid:
+    - 20
+    - 40
+    - 60
+    - 100
+    - 150
+    - 200
+    - 300
+  - id: single_proportion
+    test: one_proportion_exact
+    p0: 0.5
+    p1: 0.65
+    alternative: greater
+    n_grid:
+    - 20
+    - 40
+    - 60
+    - 80
+    - 120
+    - 200
+    - 300
+  - id: independent_proportions
+    test: two_proportion_z
+    p1: 0.65
+    p2: 0.5
+    allocation_ratio: 1.5
+    n_grid:
+    - 20
+    - 40
+    - 60
+    - 80
+    - 120
+    - 200
+    - 300
+  precision:
+  - id: paired_pump_difference_precision
+    test: paired_t
+    sd: 14
+    confidence: 0.95
+    target_half_width: 3.5
+    loss_fraction: 0.12
+    n_grid:
+    - 16
+    - 32
+    - 48
+    - 64
+    - 96
+    - 144
+    - 224
+  - id: unequal_variance_precision
+    test: independent_welch
+    sd: 15
+    sd_reference: 9
+    allocation_ratio: 1.5
+    confidence: 0.95
+    target_half_width: 4
+    n_grid:
+    - 16
+    - 32
+    - 48
+    - 64
+    - 96
+    - 144
+    - 224
+  trial_count:
+  - id: paired_trials_and_people
+    raw_difference: 3
+    between_difference_sd: 7
+    trial_difference_noise_sd: 19
+    alternative: two.sided
+    n_grid:
+    - 16
+    - 32
+    - 48
+    - 64
+    - 96
+    - 144
+    trial_grid:
+    - 4
+    - 9
+    - 17
+    - 25
+    - 48
+    - 96
+  welch_simulation:
+  - id: unequal_variance_welch
+    raw_difference: 4
+    sd_treatment: 15
+    sd_reference: 9
+    allocation_ratio: 1.5
+    replications: 10000
+    seed: 913827
+    n_grid:
+    - 24
+    - 48
+    - 96
+    - 144

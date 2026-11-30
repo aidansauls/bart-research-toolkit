@@ -1,0 +1,16 @@
+output_directory: outputs
+participant_number_column: session_key
+require_participant_number: true
+require_complete: true
+require_known_group: true
+require_eligible: true
+require_color_recall: false
+exclude_dishonest: false
+exclude_duplicate_ids: true
+manual_exclude_ids: []
+save_original: true
+save_processed: true
+save_analyzed: true
+save_csv: true
+read_experiment_logs: false
+save_participant_calculation_audit: true

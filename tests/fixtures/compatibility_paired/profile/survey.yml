@@ -1,0 +1,56 @@
+# Fictional legacy-interface regression contract; not a study profile.
+eligibility:
+  screen_pass:
+  - 'yes'
+color_recall:
+  column: color_recognition
+  regex: \bamber\b
+  manually_approve_ids: []
+honesty:
+  column: completed_honestly
+  approved_values:
+  - 'yes'
+fields:
+  age:
+    column: participant_age
+    conditional_value_column: participant_age_years
+    provided_code: '1'
+    min_age: 18
+    max_age: 125
+    decline_codes:
+    - '0'
+    - '999'
+    decline_label: Prefer not to answer
+  driving:
+    column: driving_status
+    codes:
+      '4': 'Yes'
+      '7': 'No'
+      '9': Prefer not to answer
+  gender:
+    column: participant_gender
+    codes:
+      '6': Woman
+      '8': Man
+      '9': Prefer not to answer
+      '12': Another gender
+  race_ethnicity:
+    column: race_ethnicity
+    codes:
+      '21': White
+      '24': Asian
+      '27': More than one of the above
+      '29': Prefer not to answer
+  education:
+    column: education_completed
+    codes:
+      '31': High school diploma or GED
+      '32': Some college
+      '34': Bachelor's degree
+      '36': Other
+      '39': Prefer not to answer
+other_fields:
+  gender_other: participant_gender_other
+  race_ethnicity_other: race_ethnicity_other
+  education_other: education_completed_other
+  education_field: education_field

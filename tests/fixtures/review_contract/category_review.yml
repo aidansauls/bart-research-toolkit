@@ -1,0 +1,21 @@
+fields:
+  education_completed:
+    categories:
+    - Apprenticeship underway
+    mappings:
+      Learning a trade:
+      - Apprenticeship underway
+  education_field:
+    categories:
+    - Optics
+    - Acoustics
+    - Meteorology
+    - Botany
+    mappings:
+      Optics and acoustics:
+      - Optics
+      - Acoustics
+      metereology:
+      - Meteorology
+      Botany:
+      - Botany

@@ -1,0 +1,6 @@
+# Fictional protocol review example; no study policy.
+repair_identity: true
+color_addback:
+  enabled: true
+  group: protocol_check
+  expected_answer: amber

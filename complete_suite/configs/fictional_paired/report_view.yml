@@ -1,0 +1,13 @@
+readable_report:
+  enabled: true
+  reaction_time:
+    fast_warning_ms: 250
+    slow_warning_ms: 12000
+  one_sided_primary:
+    enabled: true
+    outcome: Mean intended pumps
+    alternative: greater
+  demographics:
+    enabled: true
+  correlations:
+    enabled: true

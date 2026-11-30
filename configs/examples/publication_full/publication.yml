@@ -1,0 +1,38 @@
+# Optional comprehensive presentation template; copy explicitly into a profile.
+# This does not modify approved study data or the registered analysis.
+enabled: true
+styles: [bar, paired_simple, paired_advanced]
+combinations: true
+secondary_panels: true
+all_outcome_panels: true
+selected_panels: true
+selected_outcomes: [exploded_count, actual_mean]
+expanded_cohorts: true
+diagnostics: true
+exploratory: true
+legacy_figures: true
+simulation: false
+holm: false
+shareable_candidate: true
+export_packages: true
+dpi: 320
+base_size: 12
+colors:
+  control: '#4477AA'
+  treatment: '#CCBB44'
+  trajectory: '#777777'
+  added: '#228833'
+  primary_mean: '#242424'
+  expanded_mean: '#663399'
+axis_steps:
+  intended_mean: 8
+  earned_dollars: 2
+  actual_mean: 8
+  exploded_count: 3
+  intended_sd: 4
+outcome_labels:
+  intended_mean: Mean intended pumps
+  earned_dollars: Earnings ($)
+  exploded_count: Explosions
+  actual_mean: Mean actual pumps
+  intended_sd: Intended-pump SD

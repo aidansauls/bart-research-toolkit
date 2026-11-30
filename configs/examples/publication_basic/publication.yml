@@ -1,0 +1,14 @@
+# Copy this into a complete study profile for fewer report assets.
+styles: [bar, paired_advanced]
+combinations: false
+secondary_panels: false
+all_outcome_panels: false
+selected_panels: false
+expanded_cohorts: true
+diagnostics: true
+exploratory: false
+legacy_figures: false
+simulation: false
+shareable_candidate: false
+export_packages: false
+dpi: 240

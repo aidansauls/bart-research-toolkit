@@ -1,0 +1,12 @@
+# Re-render the last complete dataset WITHOUT participant reprocessing or Monte Carlo.
+source('R/00_common.R')
+source('R/18_clear_reports_v54.R')
+args<-parse_cli()
+profile<-args$profile %||% stop('Specify --profile explicitly')
+dataset<-args$dataset %||% stop('Specify --dataset explicitly')
+if(!dir.exists(profile))stop('Study config directory does not exist: ',profile)
+if(grepl('[\\/]',dataset))stop('Dataset must be a folder name, not a path')
+dest<-file.path('outputs',dataset)
+if(!dir.exists(file.path(dest,'00_RESULTS')))stop('Run RunPipeline.bat once to create the original analysis outputs.')
+bart54_publish(dest,dataset,profile)
+cat('REPORT REBUILD SUCCESS: ',file.path(dest,'00_RESULTS'), '\n',sep='')

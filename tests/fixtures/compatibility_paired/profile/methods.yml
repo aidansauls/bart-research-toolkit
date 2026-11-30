@@ -1,0 +1,24 @@
+# Fictional legacy-interface regression contract; not a study profile.
+enabled: true
+simulation:
+  enabled: false
+  generate_figures: true
+  seed: 912347
+  replicates: 180
+  alpha: 0.05
+  sample_sizes:
+  - 24
+  - 48
+  - 96
+  effects:
+  - 0
+  - 2
+  - 4
+  alternative: two.sided
+  max_total_draws: 300000000
+  model:
+    baseline_mean: 36
+    between_person_sd: 8
+    trial_noise_sd: 12
+    condition_effect_sd: 3
+    trial_ar1: 0

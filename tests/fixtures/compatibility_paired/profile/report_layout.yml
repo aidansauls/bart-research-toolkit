@@ -1,0 +1,12 @@
+# Fictional legacy-interface regression contract; not a study profile.
+enabled: true
+small_subgroup_n: 4
+individual_xlsx: true
+styled_excel: true
+display_decimals: 3
+p_value_decimals: 6
+sections:
+  starting_order: true
+  alternative_methods: true
+  demographic_secondary: true
+  simulation: true

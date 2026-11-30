@@ -1,0 +1,38 @@
+# Fictional legacy-interface regression contract; not a study profile.
+output_directory: outputs
+participant_number_column: participant_number
+require_participant_number: true
+require_complete: true
+require_known_group: true
+require_eligible: true
+require_color_recall: true
+exclude_dishonest: false
+exclude_duplicate_ids: true
+manual_exclude_ids: []
+save_original: true
+save_processed: true
+save_analyzed: true
+save_csv: true
+read_experiment_logs: true
+keep_native_nontrial_summaries: true
+keep_native_rounded: false
+drop_columns:
+- participant
+- screen_pass
+- completed_honestly
+- color_recognition
+save_participant_calculation_audit: true
+quality_review:
+  timing:
+    enabled: true
+    very_fast_ms: 650
+    very_slow_ms: 45000
+    min_valid_trials: 8
+    fast_fraction: 0.75
+    slow_fraction: 0.5
+    auto_exclude: false
+  behavior:
+    enabled: true
+    min_valid_trials: 12
+    constant_target_fraction: 0.98
+    auto_exclude: false

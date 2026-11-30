@@ -1,0 +1,10 @@
+eligibility:
+  understood:
+  - pass
+fields:
+  age:
+    column: years
+  practice:
+    column: practice_band
+  slot:
+    column: session_slot

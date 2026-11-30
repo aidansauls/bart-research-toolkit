@@ -1,0 +1,7 @@
+Source release checklist (for all releases)
+1. Review exact source inventory, hashes, fictional fixture provenance and semantic privacy.
+2. Record runtime acceptance and validate changed behavior with appropriate regressions.
+3. Confirm redistribution rights, license and version-specific citation metadata.
+4. Keep actual data, approvals, private migration and historical results separate.
+5. Review the exact archive and staged Git tree. Never include private evidence or handoffs.
+6. Publish only an approved source-only commit and version tag; verify the remote tree.

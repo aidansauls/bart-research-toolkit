@@ -1,0 +1,42 @@
+sample_status: testing
+enable_inference: false
+allow_provisional_tests: false
+contrasts:
+- name: variable_minus_steady
+  treatment: variable
+  control: steady
+primary_alternative: two.sided
+confidence_level: 0.95
+minimum_n: 4
+secondary_adjustment: holm
+wilcoxon_sensitivity: true
+outcomes:
+- name: earned_dollars
+  primary: true
+- name: actual_mean
+  primary: false
+- name: explosion_rate
+  primary: false
+aggregate_reporting:
+  enabled: true
+  by_assigned_group: true
+  separate_workbooks: true
+  output_mode: aggregates_only
+demographics:
+  age_breaks:
+  - 18
+  - 30
+  - 45
+  - 66
+  - 126
+  age_column: age
+  include_age_groups: true
+  omnibus_enabled: false
+demographic_exploration:
+  enabled: false
+exploratory_correlations:
+  enabled: false
+associations:
+  enabled: false
+regressions:
+  enabled: false

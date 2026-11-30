@@ -1,0 +1,19 @@
+# Fictional legacy-interface regression contract; not a study profile.
+mode: interactive
+allow_automatic: true
+color_response_column: color_recognition
+show_color_responses_at_start: false
+exclude_mechanical_mismatches: true
+add_verified_categories_to_demographics: true
+researcher_initials_column: researcher_initials
+non_overridable_reasons:
+- incomplete_trials
+- incomplete_or_invalid_trials
+- missing_participant_number
+- missing_or_unknown_group
+- native_log_disagreement
+- log_threshold_conflict
+- independent_mechanics_disagreement
+override_allowed_reasons:
+- color_recall_review
+- duplicate_completed_participant_number

@@ -1,0 +1,111 @@
+# Fictional legacy-interface regression contract; not a study profile.
+sample_status: testing
+enable_inference: false
+allow_provisional_tests: false
+contrasts:
+- name: red_minus_gray
+  treatment: red
+  control: gray
+primary_alternative: two.sided
+confidence_level: 0.95
+minimum_n: 7
+secondary_adjustment: holm
+wilcoxon_sensitivity: true
+outcomes:
+- name: intended_mean
+  primary: true
+- name: earned_dollars
+  primary: false
+- name: actual_mean
+  primary: false
+- name: exploded_count
+  primary: false
+- name: intended_sd
+  primary: false
+exploratory_correlations:
+  enabled: true
+  variables:
+  - age
+  outcomes:
+  - red_minus_gray_intended_mean
+  - gray_actual_mean
+aggregate_reporting:
+  enabled: true
+  by_assigned_group: true
+  separate_workbooks: true
+  output_mode: aggregates_only
+  include_documentation_sheet: false
+  include_math_sheet: false
+  archive_prior_analyzed: true
+demographics:
+  age_breaks:
+  - 18
+  - 28
+  - 42
+  - 58
+  - 76
+  - 126
+  age_column: age
+  include_age_groups: true
+  outcomes:
+  - red_minus_gray_intended_mean
+  - red_minus_gray_earned_dollars
+  - red_minus_gray_actual_mean
+  - red_minus_gray_exploded_count
+  - red_minus_gray_intended_sd
+  omnibus_enabled: true
+  minimum_group_n: 3
+  omnibus_fields:
+  - gender
+  - age_group
+associations:
+  enabled: true
+  minimum_n: 6
+  variables:
+  - red_minus_gray_intended_mean
+  - red_minus_gray_earned_dollars
+  - red_minus_gray_actual_mean
+  - red_minus_gray_exploded_count
+  - red_minus_gray_intended_sd
+  - age
+regressions:
+  enabled: false
+  minimum_n: 10
+  minimum_residual_df: 4
+  models:
+  - name: Fictional_age_model
+    outcome: red_minus_gray_intended_mean
+    predictors:
+    - age
+    numeric_predictors:
+    - age
+demographic_exploration:
+  enabled: true
+  fields:
+  - assigned_group
+  - age_group
+  - driving
+  - gender
+  - education
+  - race_ethnicity
+  outcomes:
+  - intended_mean
+  - earned_dollars
+  - actual_mean
+  - exploded_count
+  - intended_sd
+  minimum_n_for_inference: 7
+  small_cell_below_n: 4
+  adjusted_models:
+    enabled: true
+    adjust_for_order: true
+    minimum_n: 14
+    minimum_category_n: 3
+    minimum_residual_df: 4
+  continuous_predictors:
+    enabled: true
+    fields:
+    - age
+    minimum_n: 6
+  disclosure_sensitivity:
+    enabled: true

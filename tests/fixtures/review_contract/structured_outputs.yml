@@ -1,0 +1,9 @@
+# Explicit test-only structured export contract; no study-specific options.
+enabled: true
+wide_trials: true
+long_trials: true
+participant_summaries: true
+subgroup_reports: true
+pairwise: true
+primary_adjustment: holm
+alpha: 0.04

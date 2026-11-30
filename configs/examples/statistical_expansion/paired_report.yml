@@ -1,0 +1,183 @@
+# Fictional 11-trial paired-summary demonstration; configure each study separately.
+participant_id: Participant ID
+analysis:
+  confidence: 0.95
+  minimum_n: 4
+  adjustments:
+  - holm
+  - BH
+  - bonferroni
+  correlations: true
+  demographics: true
+  bayesian: false
+outcomes:
+- label: Mean intended pumps
+  treatment: 'Red: Mean intended pumps'
+  reference: 'Gray: Mean intended pumps'
+  alternative: two.sided
+- label: Earnings
+  treatment: 'Red: Earnings ($)'
+  reference: 'Gray: Earnings ($)'
+- label: Explosions
+  treatment: 'Red: Explosions'
+  reference: 'Gray: Explosions'
+- label: Mean actual pumps
+  treatment: 'Red: Mean actual pumps'
+  reference: 'Gray: Mean actual pumps'
+- label: Intended-pump SD
+  treatment: 'Red: Intended-pump SD'
+  reference: 'Gray: Intended-pump SD'
+numeric_missing_values:
+  age:
+  - Prefer not to answer
+correlations:
+- age
+- overall Mean intended pumps
+- overall Mean actual pumps
+- overall Earnings ($)
+- overall Explosions
+- overall decision ms mean
+- 'Red - Gray: Mean intended pumps'
+- 'Red - Gray: Mean actual pumps'
+demographic_comparisons:
+- field: gender
+  treatment: Man
+  reference: Woman
+- field: driving
+  treatment: 'Yes'
+  reference: 'No'
+demographic_outcomes:
+- overall Mean intended pumps
+- overall Mean actual pumps
+- overall Earnings ($)
+- overall Explosions
+- overall decision ms mean
+- 'Red - Gray: Mean intended pumps'
+quality_report:
+  enabled: true
+  bootstrap_reps: 2000
+  seed: 619593
+  minimum_valid_fraction: 0.95
+  summary_checks:
+  - label: 'Red: intended trial coverage'
+    type: expected
+    fields:
+    - 'Red: intended n valid'
+    value: 11
+  - label: 'Red: actual trial coverage'
+    type: expected
+    fields:
+    - 'Red: actual n valid'
+    value: 11
+  - label: 'Red: decision ms trial coverage'
+    type: expected
+    fields:
+    - 'Red: decision ms n valid'
+    value: 11
+  - label: 'Red: actual does not exceed intended'
+    type: le
+    fields:
+    - 'Red: Mean actual pumps'
+    - 'Red: Mean intended pumps'
+  - label: 'Gray: intended trial coverage'
+    type: expected
+    fields:
+    - 'Gray: intended n valid'
+    value: 11
+  - label: 'Gray: actual trial coverage'
+    type: expected
+    fields:
+    - 'Gray: actual n valid'
+    value: 11
+  - label: 'Gray: decision ms trial coverage'
+    type: expected
+    fields:
+    - 'Gray: decision ms n valid'
+    value: 11
+  - label: 'Gray: actual does not exceed intended'
+    type: le
+    fields:
+    - 'Gray: Mean actual pumps'
+    - 'Gray: Mean intended pumps'
+  - label: 'Mean intended pumps: stored condition contrast'
+    type: difference
+    fields:
+    - 'Red - Gray: Mean intended pumps'
+    - 'Red: Mean intended pumps'
+    - 'Gray: Mean intended pumps'
+  - label: 'Mean actual pumps: stored condition contrast'
+    type: difference
+    fields:
+    - 'Red - Gray: Mean actual pumps'
+    - 'Red: Mean actual pumps'
+    - 'Gray: Mean actual pumps'
+  - label: 'Earnings ($): stored condition contrast'
+    type: difference
+    fields:
+    - 'Red - Gray: Earnings ($)'
+    - 'Red: Earnings ($)'
+    - 'Gray: Earnings ($)'
+  - label: 'Explosions: stored condition contrast'
+    type: difference
+    fields:
+    - 'Red - Gray: Explosions'
+    - 'Red: Explosions'
+    - 'Gray: Explosions'
+  - label: 'Intended-pump SD: stored condition contrast'
+    type: difference
+    fields:
+    - 'Red - Gray: Intended-pump SD'
+    - 'Red: Intended-pump SD'
+    - 'Gray: Intended-pump SD'
+  - label: 'Mean intended pumps: equal-count overall mean'
+    type: equal_count_mean
+    fields:
+    - overall Mean intended pumps
+    - 'Red: Mean intended pumps'
+    - 'Gray: Mean intended pumps'
+    - 'Red: intended n valid'
+    - 'Gray: intended n valid'
+  - label: 'Mean actual pumps: equal-count overall mean'
+    type: equal_count_mean
+    fields:
+    - overall Mean actual pumps
+    - 'Red: Mean actual pumps'
+    - 'Gray: Mean actual pumps'
+    - 'Red: actual n valid'
+    - 'Gray: actual n valid'
+  - label: 'Earnings ($): overall total'
+    type: sum
+    fields:
+    - overall Earnings ($)
+    - 'Red: Earnings ($)'
+    - 'Gray: Earnings ($)'
+  - label: 'Explosions: overall total'
+    type: sum
+    fields:
+    - overall Explosions
+    - 'Red: Explosions'
+    - 'Gray: Explosions'
+  - label: 'Red: mean intended range'
+    type: range
+    fields:
+    - 'Red: Mean intended pumps'
+    lower: 1
+    upper: 72
+  - label: 'Red: explosion count range'
+    type: range
+    fields:
+    - 'Red: Explosions'
+    lower: 0
+    upper: 11
+  - label: 'Gray: mean intended range'
+    type: range
+    fields:
+    - 'Gray: Mean intended pumps'
+    lower: 1
+    upper: 72
+  - label: 'Gray: explosion count range'
+    type: range
+    fields:
+    - 'Gray: Explosions'
+    lower: 0
+    upper: 11

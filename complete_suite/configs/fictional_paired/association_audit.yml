@@ -1,0 +1,26 @@
+association_audit:
+  enabled: true
+  version: fictional_demo
+  outcomes:
+  - mean_intended_pumps
+  - earnings_dollars
+  - explosions
+  - mean_actual_pumps
+  - intended_pumps_sd
+  - median_intended_pumps
+  - explosion_rate
+  - median_actual_pumps
+  - mean_decision_time_s
+  - median_decision_time_s
+  outcome_forms:
+  - red_minus_gray
+  predictors:
+  - age
+  - driving
+  - gender
+  - race_ethnicity
+  - education
+  - education_field
+  minimum_category_n_for_p: 3
+  researcher:
+    permutation_reps: 499

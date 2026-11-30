@@ -1,0 +1,398 @@
+#!/usr/bin/env Rscript
+# Isolated canonical manuscript figure renderer. Only writes figure files/QA,
+# never edits approved research data, participants, outcomes or certificates.
+options(stringsAsFactors=FALSE)
+args <- commandArgs(trailingOnly=TRUE)
+if (!(length(args)%in%c(2L,3L))) stop('Usage: Rscript Render-MainFigures.R <run-output-folder> <main_figures.yml> [processed-csv-folder]',call.=FALSE)
+root<-normalizePath(args[[1]],mustWork=TRUE);config_file<-normalizePath(args[[2]],mustWork=TRUE)
+for(pkg in c('yaml','ggplot2','gridExtra'))if(!requireNamespace(pkg,quietly=TRUE))stop('Missing R package: ',pkg,call.=FALSE)
+config<-yaml::read_yaml(config_file)$main_figures
+if(is.null(config) || !isTRUE(config$enabled)){cat('Main figure generation disabled in config.\n');quit(status=0L)}
+val<-function(v,default)if(is.null(v))default else v
+assert<-function(ok,why)if(!isTRUE(ok))stop(why,call.=FALSE)
+all_ids<-c('primary_advanced','primary_bar_95ci','secondary_advanced_4panel','secondary_bar_95ci_4panel',
+  'sensitivity_primary_advanced','sensitivity_primary_bar_95ci','sensitivity_secondary_advanced_4panel',
+  'sensitivity_secondary_bar_95ci_4panel','primary_overlay_bar_95ci','primary_overlay_advanced',
+  'secondary_overlay_advanced_4panel','secondary_overlay_bar_95ci_4panel')
+selected<-as.character(unlist(val(config$selected,all_ids),use.names=FALSE))
+# Backward compatibility: an untouched ten-figure config receives the two new
+# overlays automatically. Customized selections remain exactly as requested.
+legacy_ids<-all_ids[seq_len(10L)]
+if(setequal(selected,legacy_ids) && isTRUE(val(config$promote_new_secondary_overlays,TRUE))){
+ selected<-c(selected,'secondary_overlay_advanced_4panel','secondary_overlay_bar_95ci_4panel')
+ message('DEFAULT FIGURE SELECTION: added both secondary overlays (12 total). Set promote_new_secondary_overlays: false to keep the former ten.')
+}
+assert(all(selected %in% all_ids),'main_figures.selected contains an unknown figure ID')
+assert(!anyDuplicated(selected),'main_figures.selected contains duplicate figure IDs')
+ci_method<-as.character(val(config$ci_method,'within_subject_morey'))
+assert(ci_method %in% c('within_subject_morey','independent_se'),'Invalid ci_method')
+ci_level<-as.numeric(val(config$ci_level,0.95));assert(length(ci_level)==1L && is.finite(ci_level) && ci_level>0 && ci_level<1,'Invalid ci_level')
+assert(abs(ci_level-.95)<1e-12,'This canonical plot library only labels 95% CI; choose ci_level: 0.95')
+dpi<-as.integer(val(config$dpi,300));assert(length(dpi)==1L && is.finite(dpi) && dpi>=72L && dpi<=600L,'dpi out of supported range')
+render<-val(config$render,list());flag<-function(n)if(is.null(render[[n]]))TRUE else isTRUE(render[[n]])
+report<-file.path(root,'Private_Report');processed<-if(length(args)==3L)normalizePath(args[[3]],mustWork=TRUE) else file.path(report,'03_Processed')
+primary_path<-file.path(processed,'Primary_Participant_Summaries.csv')
+sens_paths<-list.files(processed,pattern='^Sensitivity_.*_Participant_Summaries\\.csv$',full.names=TRUE)
+assert(file.exists(primary_path),'Missing approved primary participant summaries. Run Analyze first.')
+assert(length(sens_paths)==1L,paste0('Expected exactly one sensitivity participant-summary CSV, found ',length(sens_paths),'. Refusing to guess.'))
+primary<-utils::read.csv(primary_path,check.names=FALSE,stringsAsFactors=FALSE)
+sensitivity<-utils::read.csv(sens_paths[[1]],check.names=FALSE,stringsAsFactors=FALSE)
+cols<-c('Participant ID','Condition order',paste0(rep(c('Gray: ','Red: '),each=5L),rep(c('Mean intended pumps','Earnings ($)','Explosions','Mean actual pumps','Intended-pump SD'),2L)))
+for(d in list(primary,sensitivity))assert(all(cols %in% names(d)),paste('Missing expected columns:',paste(setdiff(cols,names(d)),collapse=', ')))
+metrics<-c('Mean intended pumps','Earnings ($)','Explosions','Mean actual pumps','Intended-pump SD')
+short_names<-c('Intended pumps','Earnings ($)','Explosions','Actual pumps','Intended-pump SD')
+metric_keys<-c('intended_pumps','earnings','explosions','actual_pumps','intended_sd')
+axis_cfg<-val(config$y_axis,list())
+axis_steps<-val(axis_cfg$steps,list())
+axis_defaults<-c(intended_pumps=10,earnings=10,explosions=5,actual_pumps=10,intended_sd=5)
+axis_step<-function(m){
+ k<-metric_keys[[match(m,metrics)]]
+ candidate<-val(axis_steps[[k]],axis_defaults[[k]])
+ step<-suppressWarnings(as.numeric(candidate))
+ assert(length(step)==1L && is.finite(step) && step>0 && step<=1000,
+   paste('Invalid y_axis.steps.',k,'; use a positive numeric value'))
+ step
+}
+axis_ticks<-function(m,range){
+ step<-axis_step(m)
+ lo<-ceiling((range[[1]]-1e-8)/step)*step
+ hi<-floor((range[[2]]+1e-8)/step)*step
+ out<-if(lo<=hi)seq(lo,hi,by=step)else numeric()
+ assert(length(out)<=50L,paste('Too many ticks for',m,'; adjust y_axis.steps'))
+ out
+}
+cohort_labels<-val(config$cohort_labels,list())
+primary_mean_label<-function()sprintf('%s mean (n=%d)',as.character(val(cohort_labels$primary,'Excluded')),nrow(primary))
+expanded_mean_label<-function()sprintf('%s mean (n=%d)',as.character(val(cohort_labels$sensitivity,'Included')),nrow(sensitivity))
+mean_colors<-function()stats::setNames(c('#161616','#21609C'),c(primary_mean_label(),expanded_mean_label()))
+mean_lines<-function(m){
+ main<-summary_ci(primary,m);over<-summary_ci(sensitivity,m)
+ lab<-c(primary_mean_label(),expanded_mean_label())
+ data.frame(x=rep(c(1,2),2),mean=c(main$mean,over$mean),
+    cohort=factor(rep(lab,each=2),levels=lab),stringsAsFactors=FALSE)
+}
+key<-function(d)as.character(d[['Participant ID']])
+assert(!anyDuplicated(key(primary)) && !anyDuplicated(key(sensitivity)),'Duplicate participant ID in processed dataset')
+assert(all(key(primary)%in%key(sensitivity)),'Primary cohort is not a subset of sensitivity cohort')
+for(m in metrics)for(color in c('Gray','Red')){
+ nm<-paste0(color,': ',m)
+ for(d in list(primary,sensitivity))assert(all(is.finite(suppressWarnings(as.numeric(d[[nm]])))),paste('Missing/non-numeric values in',nm))
+ # If common participants differ, there is no valid add-back comparison.
+ x<-as.numeric(primary[[nm]]);y<-as.numeric(sensitivity[[nm]][match(key(primary),key(sensitivity))])
+ assert(isTRUE(all.equal(x,y,tolerance=1e-8,check.attributes=FALSE)),paste('Cohort value mismatch for',nm))
+}
+new_ids<-setdiff(key(sensitivity),key(primary));assert(length(new_ids)>0,'No participants to add back; overlay cannot be constructed')
+message(sprintf('COHORTS VERIFIED: primary n=%d; sensitivity n=%d; added=%d',nrow(primary),nrow(sensitivity),length(new_ids)))
+# Repeated-measures Cousineau-Morey CIs (k=2 condition levels).
+summary_ci<-function(d,m) {
+ y1<-as.numeric(d[[paste0('Gray: ',m)]]);y2<-as.numeric(d[[paste0('Red: ',m)]])
+ n<-length(y1);assert(n>=3L,'At least three complete participants required for CI')
+ tcrit<-stats::qt((1+ci_level)/2,n-1L)
+ if(ci_method=='within_subject_morey'){
+  person_mean<-(y1+y2)/2;grand<-mean(c(y1,y2))
+  norm1<-y1-person_mean+grand;norm2<-y2-person_mean+grand
+  errs<-tcrit*c(stats::sd(norm1),stats::sd(norm2))*sqrt(2)/(sqrt(n))
+ } else errs<-tcrit*c(stats::sd(y1),stats::sd(y2))/sqrt(n)
+ means<-c(mean(y1),mean(y2))
+ data.frame(condition=factor(c('Gray','Red'),levels=c('Gray','Red')),
+   x=1:2,mean=means,lower=means-errs,upper=means+errs,n=n)
+}
+# Independently derive the paired-difference CI (not inferred from CI overlap).
+difference_ci<-function(d,m){
+ diff<-as.numeric(d[[paste0('Red: ',m)]])-as.numeric(d[[paste0('Gray: ',m)]])
+ delta<-mean(diff);half<-stats::qt((1+ci_level)/2,length(diff)-1)*stats::sd(diff)/sqrt(length(diff))
+ c(mean=delta,lower=delta-half,upper=delta+half)
+}
+limits<-function(m,style) {
+ vals<-c(as.numeric(sensitivity[[paste0('Gray: ',m)]]),as.numeric(sensitivity[[paste0('Red: ',m)]]))
+ if(style=='advanced' && m=='Mean intended pumps' && !is.null(config$primary_axis)){
+  ax<-as.numeric(unlist(config$primary_axis));assert(length(ax)==2L && ax[1]<ax[2] && all(is.finite(ax)),'Invalid primary_axis')
+  assert(min(vals)>=ax[1] && max(vals)<=ax[2],'Configured primary_axis excludes observed values')
+  return(ax)
+ }
+ extra<-max(0.09*diff(range(vals)),0.4)
+ if(style=='bar'){
+  c1<-summary_ci(primary,m);c2<-summary_ci(sensitivity,m)
+  upper<-max(c(vals,c1$upper,c2$upper),na.rm=TRUE)
+  lower<-min(c(0,c1$lower,c2$lower),na.rm=TRUE)
+  # Bars remain anchored at zero. Include a negative CI if one exists;
+  # never clip an actual 95% interval merely to force a zero lower limit.
+  bottom<-if(lower<0)lower-extra else 0
+  return(c(bottom,max(upper+extra,axis_step(m))))
+ }
+ c(min(vals)-extra,max(vals)+extra)
+}
+base_plot<-function(m,style){
+ yl<-limits(m,style)
+ ggplot2::ggplot()+ggplot2::scale_x_continuous(breaks=1:2,labels=c('Gray','Red'),limits=c(.51,2.49),expand=c(0,0))+
+  ggplot2::scale_y_continuous(breaks=axis_ticks(m,yl),expand=ggplot2::expansion(mult=0))+
+  ggplot2::coord_cartesian(ylim=yl,clip='off')+
+  ggplot2::labs(x=NULL,y=unname(short_names[match(m,metrics)]))+
+  ggplot2::theme_classic(base_size=12)+ggplot2::theme(axis.line.x=ggplot2::element_line(colour='#333333'),
+    axis.line.y=ggplot2::element_line(colour='#333333'),axis.ticks=ggplot2::element_line(colour='#333333'),
+    axis.text=ggplot2::element_text(colour='#303030'),plot.margin=ggplot2::margin(9,12,7,9),
+    panel.grid.major.y=ggplot2::element_line(colour='#E9E9E9',linewidth=.24),legend.position='bottom')
+}
+# Gray distribution extends left; red distribution extends right.
+violin_half<-function(d,m,color){
+ y<-as.numeric(d[[paste0(color,': ',m)]]);pos<-if(color=='Gray')1 else 2
+ if(stats::sd(y)<1e-12) return(data.frame(x=rep(pos,4),y=rep(mean(y),4)))
+ dens<-stats::density(y,n=256,from=min(y),to=max(y),cut=0)
+ breadth<-.30*dens$y/max(dens$y);v<-if(color=='Gray')pos-breadth else pos+breadth
+ data.frame(x=c(rep(pos,length(v)),rev(v)),y=c(dens$x,rev(dens$x)))
+}
+advanced_plot<-function(d,m,overlay=FALSE){
+ base<-if(overlay)primary else d
+ w<-data.frame(id=key(base),gray=as.numeric(base[[paste0('Gray: ',m)]]),red=as.numeric(base[[paste0('Red: ',m)]]))
+ added<-if(overlay)sensitivity[key(sensitivity)%in%new_ids,,drop=FALSE] else if(identical(d,sensitivity))sensitivity[key(sensitivity)%in%new_ids,,drop=FALSE] else sensitivity[FALSE,,drop=FALSE]
+ # Expanded-cohort added cases are shown only in blue, not drawn twice in gray.
+ if(nrow(added))w<-w[!w$id%in%key(added),,drop=FALSE]
+ p<-base_plot(m,'advanced')
+ if(overlay){
+  for(col in c('Gray','Red')){
+   vblue<-violin_half(sensitivity,m,col)
+   p<-p+ggplot2::geom_polygon(data=vblue,ggplot2::aes(x=x,y=y),inherit.aes=FALSE,
+      fill='#438BC5',alpha=.20,colour=NA)
+  }
+ }
+ for(col in c('Gray','Red')){
+  vi<-violin_half(base,m,col)
+
+  p<-p+ggplot2::geom_polygon(data=vi,ggplot2::aes(x=x,y=y),inherit.aes=FALSE,
+    fill=if(col=='Gray')'#9CA3AA' else '#DDA5A8',alpha=.45,colour=NA)
+ }
+ # Every line type is a REAL ggplot legend mapping. There is no annotation,
+ # caption, or misleading generic "solid lines" heading.
+ retained_label<-'Other individual participants'
+ added_label<-sprintf('Primary exclusions added back (n=%d)',length(new_ids))
+ if(overlay){
+  w$legend_role<-retained_label
+  p<-p+ggplot2::geom_segment(data=w,
+    ggplot2::aes(x=1,y=gray,xend=2,yend=red,colour=legend_role,linetype=legend_role),
+    inherit.aes=FALSE,linewidth=.43,alpha=.32)
+ } else {
+  p<-p+ggplot2::geom_segment(data=w,ggplot2::aes(x=1,y=gray,xend=2,yend=red),
+    inherit.aes=FALSE,linewidth=.43,alpha=.32,colour='#39464D')
+ }
+ p<-p+ggplot2::geom_point(data=w,ggplot2::aes(x=1,y=gray),size=.85,alpha=.55,colour='#2F3B44')+
+    ggplot2::geom_point(data=w,ggplot2::aes(x=2,y=red),size=.85,alpha=.55,colour='#2F3B44')
+ if(nrow(added)){
+  aa<-data.frame(gray=as.numeric(added[[paste0('Gray: ',m)]]),red=as.numeric(added[[paste0('Red: ',m)]]))
+  aa$legend_role<-added_label
+  p<-p+ggplot2::geom_segment(data=aa,
+    ggplot2::aes(x=1,y=gray,xend=2,yend=red,colour=legend_role,linetype=legend_role),
+    inherit.aes=FALSE,linewidth=.93,alpha=.95)+
+    ggplot2::geom_point(data=aa,ggplot2::aes(x=1,y=gray),colour='#276FB2',size=1.65)+
+    ggplot2::geom_point(data=aa,ggplot2::aes(x=2,y=red),colour='#276FB2',size=1.65)
+ }
+ if(overlay){
+  means<-mean_lines(m)
+  p<-p+ggplot2::geom_line(data=means,
+    ggplot2::aes(x=x,y=mean,group=cohort,colour=cohort,linetype=cohort),
+    inherit.aes=FALSE,linewidth=1.45)+
+    ggplot2::geom_point(data=means,ggplot2::aes(x=x,y=mean,colour=cohort),
+      inherit.aes=FALSE,size=2.8)
+  labels<-c(primary_mean_label(),expanded_mean_label(),added_label,retained_label)
+  colors<-stats::setNames(c('#161616','#21609C','#276FB2','#39464D'),labels)
+  lines<-stats::setNames(c('solid','solid','22','solid'),labels)
+  p<-p+ggplot2::scale_colour_manual(name=NULL,values=colors,breaks=labels,drop=FALSE)+
+    ggplot2::scale_linetype_manual(name=NULL,values=lines,breaks=labels,drop=FALSE)+
+    ggplot2::guides(colour=ggplot2::guide_legend(ncol=2,byrow=TRUE,
+      override.aes=list(linetype=unname(lines),linewidth=c(1.45,1.45,.93,.43),
+                        alpha=c(1,1,1,.62))),linetype='none')+
+    ggplot2::theme(legend.text=ggplot2::element_text(size=9),legend.key.width=grid::unit(1.6,'lines'))
+ } else if(nrow(added)){
+  # Included-only advanced plots also explain the dashed sessions in a native legend.
+  p<-p+ggplot2::scale_colour_manual(name=NULL,values=stats::setNames('#276FB2',added_label))+
+    ggplot2::scale_linetype_manual(name=NULL,values=stats::setNames('22',added_label))+
+    ggplot2::guides(colour=ggplot2::guide_legend(override.aes=list(linetype='22',linewidth=.93)),linetype='none')
+ }
+ if(!overlay){
+  main<-summary_ci(base,m)
+  p<-p+ggplot2::geom_segment(data=data.frame(x=1,y=main$mean[1],xend=2,yend=main$mean[2]),
+      ggplot2::aes(x=x,y=y,xend=xend,yend=yend),inherit.aes=FALSE,
+      colour='#161616',linetype='solid',linewidth=1.35)+
+    ggplot2::geom_point(data=main,ggplot2::aes(x=x,y=mean),inherit.aes=FALSE,colour='#161616',size=2.7)
+ }
+ p
+}
+bar_plot<-function(d,m,overlay=FALSE){
+ base<-if(overlay)primary else d
+ sm<-summary_ci(base,m)
+ p<-base_plot(m,'bar')+
+  ggplot2::geom_col(data=sm,ggplot2::aes(x=x,y=mean,fill=condition),width=.53,alpha=.88,colour='#5E656C',linewidth=.31)+
+  ggplot2::scale_fill_manual(values=c(Gray='#B6BEC5',Red='#D9A4A8'),guide='none')
+ if(overlay){
+  over<-summary_ci(sensitivity,m)
+  p<-p+ggplot2::geom_rect(data=over,ggplot2::aes(xmin=x-.22,xmax=x+.22,ymin=lower,ymax=upper),
+    inherit.aes=FALSE,fill='#3A7EBB',alpha=.24)+
+    ggplot2::geom_errorbar(data=sm,ggplot2::aes(x=x-.09,ymin=lower,ymax=upper),width=.11,linewidth=.73,colour='#161616')+
+    ggplot2::geom_point(data=transform(sm,cohort=primary_mean_label()),
+      ggplot2::aes(x=x-.09,y=mean,colour=cohort),size=2.35)+
+    ggplot2::geom_errorbar(data=over,ggplot2::aes(x=x+.09,ymin=lower,ymax=upper),width=.11,linewidth=.83,colour='#1B609F')+
+    ggplot2::geom_point(data=transform(over,cohort=expanded_mean_label()),
+      ggplot2::aes(x=x+.09,y=mean,colour=cohort),size=2.45)+
+    ggplot2::scale_colour_manual(name='Cohort means (95% CIs)',values=mean_colors(),drop=FALSE)
+ }else p<-p+ggplot2::geom_errorbar(data=sm,ggplot2::aes(x=x,ymin=lower,ymax=upper),width=.14,linewidth=.80,colour='#111111')
+ p
+}
+# Ensure all expected output paths are short; render atomically so a failed plot
+# never masquerades as a complete figure after a rerun.
+main_dir<-file.path(root,'00_MAIN_FIGURES')
+# Short nested paths avoid Windows' legacy filename/path truncation.
+ordinary<-file.path(root,'Other_Figures')
+figure_group<-function(id){
+ family<-if(grepl('secondary',id,fixed=TRUE))'Secondary' else 'Primary'
+ bucket<-if(grepl('overlay',id,fixed=TRUE))'Overlay' else if(grepl('sensitivity',id,fixed=TRUE))'Included' else 'Excluded'
+ file.path(family,bucket)
+}
+
+dir.create(main_dir,recursive=TRUE,showWarnings=FALSE);dir.create(ordinary,recursive=TRUE,showWarnings=FALSE)
+fig_names<-val(config$names,list())
+assert(is.list(fig_names),'main_figures.names must be a YAML mapping')
+# New styles have defaults so old valid study configs are not overwritten.
+new_fig_names<-list(secondary_overlay_advanced_4panel='11_Secondary_Overlay_Advanced4.png',
+                    secondary_overlay_bar_95ci_4panel='12_Secondary_Overlay_Bars4.png')
+for(id in names(new_fig_names))if(is.null(fig_names[[id]]))fig_names[[id]]<-new_fig_names[[id]]
+assert(all(all_ids%in%names(fig_names)),'Figure filename map incomplete in config')
+check_name<-function(x){
+ x<-as.character(x)
+ assert(length(x)==1 && grepl('^[A-Za-z0-9][A-Za-z0-9_-]*\\.png$',x) && nchar(x)<=65,
+  paste('Unsafe filename:',x));x
+}
+fn<-vapply(all_ids,function(k)check_name(fig_names[[k]]),character(1))
+assert(!anyDuplicated(tolower(fn)),'Duplicate filename in config')
+# Registry values: from these build 10 plots, only when corresponding flags enabled.
+registry<-list(
+ primary_advanced=list(cohort='primary',style='advanced',multi=FALSE,enabled=flag('advanced')),
+ primary_bar_95ci=list(cohort='primary',style='bar',multi=FALSE,enabled=flag('bar_95ci')),
+ secondary_advanced_4panel=list(cohort='primary',style='advanced',multi=TRUE,enabled=flag('advanced')),
+ secondary_bar_95ci_4panel=list(cohort='primary',style='bar',multi=TRUE,enabled=flag('bar_95ci')),
+ sensitivity_primary_advanced=list(cohort='sensitivity',style='advanced',multi=FALSE,enabled=flag('advanced')),
+ sensitivity_primary_bar_95ci=list(cohort='sensitivity',style='bar',multi=FALSE,enabled=flag('bar_95ci')),
+ sensitivity_secondary_advanced_4panel=list(cohort='sensitivity',style='advanced',multi=TRUE,enabled=flag('advanced')),
+ sensitivity_secondary_bar_95ci_4panel=list(cohort='sensitivity',style='bar',multi=TRUE,enabled=flag('bar_95ci')),
+ primary_overlay_bar_95ci=list(cohort='comparison',style='bar',multi=FALSE,enabled=flag('overlay_bar')),
+ primary_overlay_advanced=list(cohort='comparison',style='advanced',multi=FALSE,enabled=flag('overlay_advanced')),
+ secondary_overlay_advanced_4panel=list(cohort='comparison',style='advanced',multi=TRUE,enabled=flag('overlay_advanced')),
+ secondary_overlay_bar_95ci_4panel=list(cohort='comparison',style='bar',multi=TRUE,enabled=flag('overlay_bar')))
+disabled_selected<-selected[!vapply(registry[selected],function(x)isTRUE(x$enabled),logical(1))]
+if(length(disabled_selected))message('Skipping selected disabled figures: ',paste(disabled_selected,collapse=', '))
+selected<-setdiff(selected,disabled_selected)
+image_size<-function(multi){s<-as.numeric(unlist(val(if(multi)config$secondary_size else config$primary_size,if(multi)c(11.5,8.7) else c(7.4,5.6))))
+ assert(length(s)==2L && all(is.finite(s)) && all(s>=3) && all(s<=30),'Invalid image dimensions');s}
+make_plot<-function(id){
+ r<-registry[[id]];d<-if(r$cohort=='primary')primary else sensitivity
+ if(r$multi){
+  plotlist<-lapply(seq_along(metrics[-1]),function(j){
+    m<-metrics[-1][[j]]
+    g<-if(r$style=='bar')bar_plot(d,m,r$cohort=='comparison')else advanced_plot(d,m,r$cohort=='comparison')
+    g+ggplot2::labs(title=paste0(LETTERS[[j]],'. ',unname(short_names[[match(m,metrics)]])))+
+      ggplot2::theme(plot.title=ggplot2::element_text(size=11,face='bold',margin=ggplot2::margin(b=4)))
+  })
+  gridExtra::arrangeGrob(grobs=plotlist,ncol=2)
+ }else {
+  m<-metrics[1]
+  if(r$style=='bar')bar_plot(d,m,r$cohort=='comparison') else advanced_plot(d,m,r$cohort=='comparison')
+ }
+}
+keep<-names(registry)[vapply(registry,function(x)isTRUE(x$enabled),logical(1))]
+# Record old generated destinations so changing main_figures.selected never leaves
+# stale figures in the previous location. No arbitrary files are deleted.
+old_index<-file.path(main_dir,'Figure_Index.csv')
+old_files<-character()
+if(file.exists(old_index)){
+ previous<-tryCatch(utils::read.csv(old_index,stringsAsFactors=FALSE),error=function(e)NULL)
+ if(!is.null(previous) && 'destination'%in%names(previous))old_files<-as.character(previous$destination)
+}
+incomplete_marker<-file.path(main_dir,'RENDER_IN_PROGRESS.txt')
+writeLines('Rendering in progress; do not use a previous Figure_Index as evidence of completeness.',incomplete_marker)
+manifest<-data.frame(figure_id=character(),cohort=character(),style=character(),destination=character(),
+  n_primary=integer(),n_sensitivity=integer(),ci_method=character(),difference_primary=numeric(),difference_sensitivity=numeric(),stringsAsFactors=FALSE)
+for(id in keep){
+ r<-registry[[id]]
+ outdir<-file.path(if(id%in%selected)main_dir else ordinary,figure_group(id))
+ dir.create(outdir,recursive=TRUE,showWarnings=FALSE)
+ final<-file.path(outdir,fn[[id]])
+ # PNG filename includes no spaces, only simple characters. Use temp .png
+ # within the same folder, then rename only after successful rendering.
+ tmp<-file.path(outdir,paste0('temp_',Sys.getpid(),'_',fn[[id]]))
+ sz<-image_size(r$multi)
+ grDevices::png(filename=tmp,width=sz[1],height=sz[2],units='in',res=dpi,bg='white')
+ ok<-FALSE
+ tryCatch({
+  gp<-make_plot(id)
+  if(r$multi)grid::grid.draw(gp)else print(gp)
+  ok<-TRUE
+ },error=function(e){stop('Rendering ',id,' failed: ',conditionMessage(e),call.=FALSE)},finally={grDevices::dev.off()})
+ if(!ok || !file.exists(tmp) || file.info(tmp)$size<1000L)stop('Figure incomplete: ',id,call.=FALSE)
+ if(file.exists(final))unlink(final)
+ if(!file.rename(tmp,final))stop('Cannot complete figure: ',final,call.=FALSE)
+ manifest[nrow(manifest)+1L,]<-list(id,r$cohort,r$style,normalizePath(final,winslash='/',mustWork=TRUE),
+    nrow(primary),nrow(sensitivity),ci_method,unname(difference_ci(primary,metrics[[1]])[['mean']]),
+    unname(difference_ci(sensitivity,metrics[[1]])[['mean']]))
+ message('FIGURE READY: ',id,' -> ',figure_group(id),'/',basename(final))
+}
+# Make QA check usable for proofreading and Word reporting.
+qa<-do.call(rbind,lapply(metrics,function(m){
+ x<-summary_ci(primary,m);y<-summary_ci(sensitivity,m)
+ dp<-difference_ci(primary,m);ds<-difference_ci(sensitivity,m)
+ data.frame(outcome=m,cohort=c('Primary','Sensitivity'),n=c(nrow(primary),nrow(sensitivity)),
+  gray_mean=c(x$mean[1],y$mean[1]),gray_ci_low=c(x$lower[1],y$lower[1]),gray_ci_high=c(x$upper[1],y$upper[1]),
+  red_mean=c(x$mean[2],y$mean[2]),red_ci_low=c(x$lower[2],y$lower[2]),red_ci_high=c(x$upper[2],y$upper[2]),
+  paired_difference=c(dp['mean'],ds['mean']),difference_ci_low=c(dp['lower'],ds['lower']),difference_ci_high=c(dp['upper'],ds['upper']),
+  ci_method=ci_method,row.names=NULL)
+}))
+# Remove only previously indexed, renderer-owned files that were moved by
+# a config change. Never erase an arbitrary file in a report folder.
+old_roots<-c(normalizePath(main_dir,winslash='/',mustWork=TRUE),
+  normalizePath(ordinary,winslash='/',mustWork=TRUE),
+  normalizePath(file.path(report,'05_Figures','Canonical'),winslash='/',mustWork=FALSE))
+owned_names<-unique(c(unname(fn),vapply(config$names,as.character,character(1))))
+for(old in setdiff(old_files,manifest$destination)){
+ if(is.na(old) || !nzchar(old) || !file.exists(old) || !(basename(old)%in%owned_names))next
+ destdir<-normalizePath(dirname(old),winslash='/',mustWork=TRUE)
+ if(any(vapply(old_roots,function(parent)identical(destdir,parent)||startsWith(destdir,paste0(parent,'/')),logical(1))))unlink(old)
+}
+utils::write.csv(qa,file.path(main_dir,'Figure_Values_And_CIs.csv'),row.names=FALSE,na='')
+settings<-data.frame(outcome=metrics,y_axis_step=vapply(metrics,axis_step,numeric(1)),
+  advanced_ticks=vapply(metrics,function(m)paste(axis_ticks(m,limits(m,'advanced')),collapse='; '),character(1)),
+  bar_ticks=vapply(metrics,function(m)paste(axis_ticks(m,limits(m,'bar')),collapse='; '),character(1)),
+  primary_n=nrow(primary),expanded_n=nrow(sensitivity),stringsAsFactors=FALSE)
+utils::write.csv(settings,file.path(main_dir,'Figure_Settings.csv'),row.names=FALSE,na='')
+means_qa<-do.call(rbind,lapply(metrics,function(m){
+  mm<-mean_lines(m)
+  data.frame(outcome=m,cohort_mean_label=as.character(mm$cohort),condition=c('Gray','Red','Gray','Red'),
+     mean=mm$mean,drawn_linetype='solid',color=unname(mean_colors()[as.character(mm$cohort)]),stringsAsFactors=FALSE)
+}))
+utils::write.csv(means_qa,file.path(main_dir,'Overlay_Mean_Lines.csv'),row.names=FALSE,na='')
+utils::write.csv(manifest,file.path(main_dir,'Figure_Index.csv'),row.names=FALSE,na='')
+readme<-c('MAIN FIGURES - quick selection','',
+  paste('Primary n =',nrow(primary),'; expanded sensitivity n =',nrow(sensitivity),'; added =',length(new_ids)),
+  paste('Source: approved processed participant summaries; config:',config_file),
+  paste('95% CI:',if(ci_method=='within_subject_morey')'Cousineau-Morey within-subject normalized mean CIs (k=2)' else 'ordinary condition-wise mean CIs'),
+  'NOTE: bar error-bar overlap is NOT the statistical test of the red-minus-gray paired difference.',
+  'See Figure_Values_And_CIs.csv for separately calculated paired-difference 95% CIs.',
+  'Advanced plots: gray/red half-violins, neutral paired trajectories and solid cohort mean lines.',
+  'Dashed blue participant lines are labeled in the legend: excluded from the primary cohort, added back in sensitivity only. Solid blue line: expanded-cohort mean.',
+  'Overlay legend has four explicit groups: primary mean, expanded mean, added-back exclusions, and ordinary retained individual trajectories.',
+  'Overlay half-violin: light blue expansion shading, primary gray/red distributions in front.',
+  'Overlay bars: light blue CI shading behind the original condition-color bars.',
+  'Figures are organized as Primary/Secondary > Excluded/Included/Overlay.',
+  'Excluded/Included refer only to the user-defined sensitivity cohort, not to excluded participants being permanently dropped.',
+  'Y-axis tick spacing comes from main_figures.y_axis.steps; pump/earnings default to 10.',
+  'The figure filenames have no embedded titles; caption them in Word.',
+  'The figure index identifies which figures are in 00_MAIN_FIGURES vs Other_Figures.',
+  'Edit the explicitly selected main_figures.yml for the next render.',
+  'No analysis/cohort decisions are made or altered by this script.')
+writeLines(readme,file.path(main_dir,'READ_ME_FIRST.txt'),useBytes=TRUE)
+if(isTRUE(val(config$copy_to_shareable_candidate,FALSE))){
+ share<-file.path(root,'Shareable_Candidate','Figures','Canonical');dir.create(share,recursive=TRUE,showWarnings=FALSE)
+ for(f in manifest$destination)file.copy(f,file.path(share,basename(f)),overwrite=TRUE)
+ pubidx<-manifest;pubidx$destination<-basename(pubidx$destination)
+ utils::write.csv(pubidx,file.path(share,'Figure_Index.csv'),row.names=FALSE,na='')
+}
+assert(nrow(manifest)==length(keep) && all(file.exists(manifest$destination)) && all(file.info(manifest$destination)$size>1000),
+ 'Figure index incomplete. No completed report claimed.')
+unlink(incomplete_marker)
+message(sprintf('MAIN FIGURES COMPLETE: %d generated, %d selected; QA CSV saved to %s',nrow(manifest),sum(manifest$figure_id%in%selected),main_dir))

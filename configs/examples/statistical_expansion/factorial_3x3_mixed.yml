@@ -1,0 +1,49 @@
+participant_id: participant_id
+outcome: mean_intended_pumps
+factors:
+  color:
+    type: between
+    levels:
+    - gray
+    - red
+    - blue
+  reward:
+    type: within
+    levels:
+    - low
+    - medium
+    - high
+analysis:
+  minimum_n: 5
+  confidence: 0.95
+  adjustments:
+  - bonferroni
+  - holm
+  - BH
+  figures: true
+contrasts:
+- label: blue minus gray, averaged across reward
+  family: planned
+  weights:
+    color:
+      gray: -1
+      red: 0
+      blue: 1
+- label: High minus low reward, averaged across color
+  family: planned
+  weights:
+    reward:
+      low: -1
+      medium: 0
+      high: 1
+- label: Color by reward endpoint interaction
+  family: planned
+  weights:
+    color:
+      gray: -1
+      red: 0
+      blue: 1
+    reward:
+      low: -1
+      medium: 0
+      high: 1

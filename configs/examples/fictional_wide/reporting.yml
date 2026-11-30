@@ -1,0 +1,3 @@
+enabled: true
+report_directory: 00_OPEN_RESULTS
+retain_detailed_audit: true

@@ -1,0 +1,56 @@
+# Fictional legacy-interface regression contract; not a study profile.
+source:
+  format: wide
+  path: tests/fixtures/compatibility_paired/FICTIONAL_COMPATIBILITY.csv
+  id_column: participant
+  order_column: psy_group
+  group_labels:
+    '1': Gray then Red
+    '2': Red then Gray
+  order_conditions:
+    '1':
+    - gray
+    - red
+    '2':
+    - red
+    - gray
+  templates:
+    red:
+    - R%02d_intended_pumps
+    - RB%02d_intended_pumps
+    gray:
+    - G%02d_intended_pumps
+    - GB%02d_intended_pumps
+design:
+  type: within
+  condition_names:
+  - red
+  - gray
+  trials_per_condition: 17
+  min_target: 1
+  max_target: 96
+mechanics:
+  response_type: intended
+  threshold_source: fixed
+  fixed_thresholds:
+  - 19
+  - 72
+  - 43
+  - 91
+  - 28
+  - 64
+  - 35
+  - 85
+  - 51
+  - 16
+  - 78
+  - 39
+  - 57
+  - 94
+  - 24
+  - 69
+  - 48
+  threshold_triggers_burst: true
+  include_burst_pump_in_actual: true
+  cents_per_pump: 11
+  burst_payout_cents: 0

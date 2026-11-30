@@ -1,0 +1,13 @@
+# Fictional legacy-interface regression contract; not a study profile.
+enabled: false
+participant_id_regex: ^.+$
+researcher_column: researcher_initials
+experimenter_roster:
+  enabled: false
+  path: ''
+  columns:
+    participant_id: assigned_participant_id
+    researcher_id: assigned_experimenter_id
+    completion: completion_as_recorded
+    eligibility: eligibility_as_recorded
+    reason: reason_as_recorded

@@ -1,0 +1,11 @@
+# Hypothetical example of a narrow secondary association audit.
+# This post-analysis view does not change the certified cohort or registered tests.
+association_audit:
+  enabled: true
+  version: fictional_association_example
+  outcomes: [explosion_rate, median_actual_pumps, mean_decision_time_s]
+  outcome_forms: [gray, red_minus_gray]
+  predictors: [age, education_field]
+  minimum_category_n_for_p: 4
+  researcher:
+    permutation_reps: 499

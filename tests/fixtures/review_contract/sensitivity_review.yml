@@ -1,0 +1,4 @@
+# Fictional three-digit session numbers in the 300 series only.
+enabled: true
+allow_exclusion_reasons: [color_recall_review]
+participant_id_regex: '^3[0-9]{2}$'

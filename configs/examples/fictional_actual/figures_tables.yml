@@ -1,0 +1,29 @@
+tables:
+  csv: true
+  xlsx: true
+  png: false
+  docx: false
+  enabled:
+  - cohort_flow
+  - outcome_descriptives
+  - primary_secondary_tests
+  - trial_descriptives
+  - experiment_overall
+figures:
+  png: true
+  svg: false
+  dpi: 120
+  width: 7
+  height: 4
+  base_font_size: 12
+  enabled:
+  - bar_mean_se
+  - condition_violin
+  - secondary_actual_mean
+  - secondary_earned_dollars
+colors:
+  intervention: '#197C89'
+  control: '#C39237'
+  soft: '#E8E7E3'
+organization:
+  archive_previous_assets: true

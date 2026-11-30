@@ -1,0 +1,57 @@
+main_figures:
+  enabled: true
+  selected:
+  - primary_advanced
+  - primary_bar_95ci
+  - secondary_advanced_4panel
+  - secondary_bar_95ci_4panel
+  - sensitivity_primary_advanced
+  - sensitivity_primary_bar_95ci
+  - sensitivity_secondary_advanced_4panel
+  - sensitivity_secondary_bar_95ci_4panel
+  - primary_overlay_bar_95ci
+  - primary_overlay_advanced
+  - secondary_overlay_advanced_4panel
+  - secondary_overlay_bar_95ci_4panel
+  promote_new_secondary_overlays: true
+  cohort_labels:
+    primary: Fictional base cohort
+    sensitivity: Fictional expanded cohort
+  y_axis:
+    steps:
+      intended_pumps: 10
+      earnings: 4
+      explosions: 2
+      actual_pumps: 10
+      intended_sd: 4
+  render:
+    advanced: true
+    bar_95ci: true
+    overlay_bar: true
+    overlay_advanced: true
+  ci_method: within_subject_morey
+  ci_level: 0.95
+  primary_axis:
+  - 0
+  - 72
+  dpi: 240
+  primary_size:
+  - 7
+  - 5
+  secondary_size:
+  - 10
+  - 8
+  copy_to_shareable_candidate: false
+  names:
+    primary_advanced: 01_Primary_Advanced.png
+    primary_bar_95ci: 02_Primary_Bar95CI.png
+    secondary_advanced_4panel: 03_Secondary_Advanced_4panel.png
+    secondary_bar_95ci_4panel: 04_Secondary_Bar95CI_4panel.png
+    sensitivity_primary_advanced: 05_Sensitivity_Primary_Advanced.png
+    sensitivity_primary_bar_95ci: 06_Sensitivity_Primary_Bar95CI.png
+    sensitivity_secondary_advanced_4panel: 07_Sensitivity_Secondary_Advanced_4panel.png
+    sensitivity_secondary_bar_95ci_4panel: 08_Sensitivity_Secondary_Bar95CI_4panel.png
+    primary_overlay_bar_95ci: 09_Primary_Overlay_Bar95CI.png
+    primary_overlay_advanced: 10_Primary_Overlay_Advanced.png
+    secondary_overlay_advanced_4panel: 11_Secondary_Overlay_Advanced4.png
+    secondary_overlay_bar_95ci_4panel: 12_Secondary_Overlay_Bars4.png

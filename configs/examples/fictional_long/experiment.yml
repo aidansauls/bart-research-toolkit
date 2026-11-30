@@ -1,0 +1,38 @@
+source:
+  format: long
+  path: example_data/fictional_long.csv
+  id_column: session_key
+  order_column: allocation
+  group_labels:
+    A: Steady only
+    B: Variable only
+  order_conditions:
+    A:
+    - steady
+    B:
+    - variable
+  long_columns:
+    condition: arm
+    trial: round_index
+    response: response_count
+    period: visit_block
+    threshold: burst_at
+    decision_ms: latency_ms
+    exploded: burst_flag
+    earned_cents: reward_minor
+design:
+  type: between
+  condition_names:
+  - steady
+  - variable
+  trials_per_condition: 7
+  min_target: 1
+  max_target: 56
+mechanics:
+  response_type: intended
+  threshold_source: column
+  fixed_thresholds: []
+  threshold_triggers_burst: true
+  include_burst_pump_in_actual: true
+  cents_per_pump: 3
+  burst_payout_cents: 0
