@@ -6,7 +6,7 @@ args <- commandArgs(trailingOnly=TRUE)
 if (!(length(args)%in%c(2L,3L))) stop('Usage: Rscript Render-MainFigures.R <run-output-folder> <main_figures.yml> [processed-csv-folder]',call.=FALSE)
 root<-normalizePath(args[[1]],mustWork=TRUE);config_file<-normalizePath(args[[2]],mustWork=TRUE)
 for(pkg in c('yaml','ggplot2','gridExtra'))if(!requireNamespace(pkg,quietly=TRUE))stop('Missing R package: ',pkg,call.=FALSE)
-config<-yaml::read_yaml(config_file)$main_figures
+config<-yaml::read_yaml(config_file,eval.expr=FALSE)$main_figures
 if(is.null(config) || !isTRUE(config$enabled)){cat('Main figure generation disabled in config.\n');quit(status=0L)}
 val<-function(v,default)if(is.null(v))default else v
 assert<-function(ok,why)if(!isTRUE(ok))stop(why,call.=FALSE)
@@ -30,6 +30,27 @@ ci_level<-as.numeric(val(config$ci_level,0.95));assert(length(ci_level)==1L && i
 assert(abs(ci_level-.95)<1e-12,'This canonical plot library only labels 95% CI; choose ci_level: 0.95')
 dpi<-as.integer(val(config$dpi,300));assert(length(dpi)==1L && is.finite(dpi) && dpi>=72L && dpi<=600L,'dpi out of supported range')
 render<-val(config$render,list());flag<-function(n)if(is.null(render[[n]]))TRUE else isTRUE(render[[n]])
+# Presentation settings are independent of scoring, cohorts and CI method.
+appearance<-val(config$appearance,list())
+assert(is.list(appearance),'main_figures.appearance must be a YAML mapping')
+appearance_number<-function(key,default,lo,hi){
+ x<-val(appearance[[key]],default)
+ assert(is.numeric(x) && length(x)==1L && is.finite(x) && x>=lo && x<=hi,
+   paste('Invalid appearance.',key,sep=''))
+ x
+}
+appearance_flag<-function(key,default){
+ x<-val(appearance[[key]],default)
+ assert(is.logical(x) && length(x)==1L && !is.na(x),paste('Invalid appearance.',key,sep=''))
+ x
+}
+font_size<-appearance_number('font_size',17,8,30)
+bar_width<-appearance_number('bar_width',.76,.35,.95)
+show_grid<-appearance_flag('gridlines',FALSE)
+x_axis_label<-val(appearance$x_axis_label,'Condition')
+assert(is.character(x_axis_label) && length(x_axis_label)==1L && !is.na(x_axis_label), 'Invalid appearance.x_axis_label')
+render_only_selected<-val(config$render_only_selected,FALSE)
+assert(is.logical(render_only_selected) && length(render_only_selected)==1L && !is.na(render_only_selected),'Invalid render_only_selected')
 report<-file.path(root,'Private_Report');processed<-if(length(args)==3L)normalizePath(args[[3]],mustWork=TRUE) else file.path(report,'03_Processed')
 primary_path<-file.path(processed,'Primary_Participant_Summaries.csv')
 sens_paths<-list.files(processed,pattern='^Sensitivity_.*_Participant_Summaries\\.csv$',full.names=TRUE)
@@ -57,8 +78,8 @@ axis_ticks<-function(m,range){
  step<-axis_step(m)
  lo<-ceiling((range[[1]]-1e-8)/step)*step
  hi<-floor((range[[2]]+1e-8)/step)*step
+ assert(lo>hi || (hi-lo)/step+1<=50+1e-8,paste('Too many ticks for',m,'; adjust y_axis.steps'))
  out<-if(lo<=hi)seq(lo,hi,by=step)else numeric()
- assert(length(out)<=50L,paste('Too many ticks for',m,'; adjust y_axis.steps'))
  out
 }
 cohort_labels<-val(config$cohort_labels,list())
@@ -103,7 +124,20 @@ difference_ci<-function(d,m){
  delta<-mean(diff);half<-stats::qt((1+ci_level)/2,length(diff)-1)*stats::sd(diff)/sqrt(length(diff))
  c(mean=delta,lower=delta-half,upper=delta+half)
 }
-limits<-function(m,style) {
+# Strict next tick leaves room above a CI that lands exactly on a tick.
+# For negative outcomes, also extend the bottom past the lowest visible CI.
+bar_axis_range<-function(lower,upper,step){
+ assert(all(is.finite(c(lower,upper,step))) && step>0 && lower<=upper,'Invalid bar geometry')
+ tick_index<-function(x){
+  q<-x/step
+  if(abs(q-round(q))<=1e-10)round(q)else q
+ }
+ bottom<-if(lower<0)(ceiling(tick_index(lower))-1)*step else 0
+ top<-if(upper>0)(floor(tick_index(upper))+1)*step else 0
+ if(bottom==top)top<-bottom+step
+ c(bottom,top)
+}
+limits<-function(m,style,d=primary,overlay=FALSE) {
  vals<-c(as.numeric(sensitivity[[paste0('Gray: ',m)]]),as.numeric(sensitivity[[paste0('Red: ',m)]]))
  if(style=='advanced' && m=='Mean intended pumps' && !is.null(config$primary_axis)){
   ax<-as.numeric(unlist(config$primary_axis));assert(length(ax)==2L && ax[1]<ax[2] && all(is.finite(ax)),'Invalid primary_axis')
@@ -112,26 +146,28 @@ limits<-function(m,style) {
  }
  extra<-max(0.09*diff(range(vals)),0.4)
  if(style=='bar'){
-  c1<-summary_ci(primary,m);c2<-summary_ci(sensitivity,m)
-  upper<-max(c(vals,c1$upper,c2$upper),na.rm=TRUE)
-  lower<-min(c(0,c1$lower,c2$lower),na.rm=TRUE)
-  # Bars remain anchored at zero. Include a negative CI if one exists;
-  # never clip an actual 95% interval merely to force a zero lower limit.
-  bottom<-if(lower<0)lower-extra else 0
-  return(c(bottom,max(upper+extra,axis_step(m))))
+  drawn<-summary_ci(d,m)
+  if(overlay)drawn<-rbind(drawn,summary_ci(sensitivity,m))
+  # Use only drawn geometry, not raw observations or an undrawn cohort.
+  return(bar_axis_range(min(0,drawn$mean,drawn$lower),
+                        max(0,drawn$mean,drawn$upper),axis_step(m)))
  }
  c(min(vals)-extra,max(vals)+extra)
 }
-base_plot<-function(m,style){
- yl<-limits(m,style)
+base_plot<-function(m,style,d=primary,overlay=FALSE){
+ yl<-limits(m,style,d,overlay)
  ggplot2::ggplot()+ggplot2::scale_x_continuous(breaks=1:2,labels=c('Gray','Red'),limits=c(.51,2.49),expand=c(0,0))+
   ggplot2::scale_y_continuous(breaks=axis_ticks(m,yl),expand=ggplot2::expansion(mult=0))+
   ggplot2::coord_cartesian(ylim=yl,clip='off')+
-  ggplot2::labs(x=NULL,y=unname(short_names[match(m,metrics)]))+
-  ggplot2::theme_classic(base_size=12)+ggplot2::theme(axis.line.x=ggplot2::element_line(colour='#333333'),
+  ggplot2::labs(x=x_axis_label,y=unname(short_names[match(m,metrics)]))+
+  ggplot2::theme_classic(base_size=font_size)+ggplot2::theme(axis.line.x=ggplot2::element_line(colour='#333333'),
     axis.line.y=ggplot2::element_line(colour='#333333'),axis.ticks=ggplot2::element_line(colour='#333333'),
-    axis.text=ggplot2::element_text(colour='#303030'),plot.margin=ggplot2::margin(9,12,7,9),
-    panel.grid.major.y=ggplot2::element_line(colour='#E9E9E9',linewidth=.24),legend.position='bottom')
+    axis.text=ggplot2::element_text(colour='#303030',size=font_size-2),
+    axis.title=ggplot2::element_text(size=font_size),
+    axis.title.x=ggplot2::element_text(margin=ggplot2::margin(t=5)),
+    plot.margin=ggplot2::margin(9,12,7,9),panel.grid=ggplot2::element_blank(),
+    panel.grid.major.y=if(show_grid)ggplot2::element_line(colour='#E9E9E9',linewidth=.24)else ggplot2::element_blank(),
+    legend.position='bottom')
 }
 # Gray distribution extends left; red distribution extends right.
 violin_half<-function(d,m,color){
@@ -200,7 +236,7 @@ advanced_plot<-function(d,m,overlay=FALSE){
     ggplot2::guides(colour=ggplot2::guide_legend(ncol=2,byrow=TRUE,
       override.aes=list(linetype=unname(lines),linewidth=c(1.45,1.45,.93,.43),
                         alpha=c(1,1,1,.62))),linetype='none')+
-    ggplot2::theme(legend.text=ggplot2::element_text(size=9),legend.key.width=grid::unit(1.6,'lines'))
+    ggplot2::theme(legend.text=ggplot2::element_text(size=max(9,font_size-5)),legend.key.width=grid::unit(1.6,'lines'))
  } else if(nrow(added)){
   # Included-only advanced plots also explain the dashed sessions in a native legend.
   p<-p+ggplot2::scale_colour_manual(name=NULL,values=stats::setNames('#276FB2',added_label))+
@@ -219,8 +255,8 @@ advanced_plot<-function(d,m,overlay=FALSE){
 bar_plot<-function(d,m,overlay=FALSE){
  base<-if(overlay)primary else d
  sm<-summary_ci(base,m)
- p<-base_plot(m,'bar')+
-  ggplot2::geom_col(data=sm,ggplot2::aes(x=x,y=mean,fill=condition),width=.53,alpha=.88,colour='#5E656C',linewidth=.31)+
+ p<-base_plot(m,'bar',base,overlay)+
+  ggplot2::geom_col(data=sm,ggplot2::aes(x=x,y=mean,fill=condition),width=bar_width,alpha=.88,colour='#5E656C',linewidth=.31)+
   ggplot2::scale_fill_manual(values=c(Gray='#B6BEC5',Red='#D9A4A8'),guide='none')
  if(overlay){
   over<-summary_ci(sensitivity,m)
@@ -288,7 +324,7 @@ make_plot<-function(id){
     m<-metrics[-1][[j]]
     g<-if(r$style=='bar')bar_plot(d,m,r$cohort=='comparison')else advanced_plot(d,m,r$cohort=='comparison')
     g+ggplot2::labs(title=paste0(LETTERS[[j]],'. ',unname(short_names[[match(m,metrics)]])))+
-      ggplot2::theme(plot.title=ggplot2::element_text(size=11,face='bold',margin=ggplot2::margin(b=4)))
+      ggplot2::theme(plot.title=ggplot2::element_text(size=font_size-1,face='bold',margin=ggplot2::margin(b=4)))
   })
   gridExtra::arrangeGrob(grobs=plotlist,ncol=2)
  }else {
@@ -297,6 +333,8 @@ make_plot<-function(id){
  }
 }
 keep<-names(registry)[vapply(registry,function(x)isTRUE(x$enabled),logical(1))]
+if(render_only_selected)keep<-intersect(keep,selected)
+assert(length(keep)>0L,'No figures selected and enabled')
 # Record old generated destinations so changing main_figures.selected never leaves
 # stale figures in the previous location. No arbitrary files are deleted.
 old_index<-file.path(main_dir,'Figure_Index.csv')
@@ -357,7 +395,14 @@ for(old in setdiff(old_files,manifest$destination)){
 utils::write.csv(qa,file.path(main_dir,'Figure_Values_And_CIs.csv'),row.names=FALSE,na='')
 settings<-data.frame(outcome=metrics,y_axis_step=vapply(metrics,axis_step,numeric(1)),
   advanced_ticks=vapply(metrics,function(m)paste(axis_ticks(m,limits(m,'advanced')),collapse='; '),character(1)),
-  bar_ticks=vapply(metrics,function(m)paste(axis_ticks(m,limits(m,'bar')),collapse='; '),character(1)),
+  bar_ticks=vapply(metrics,function(m)paste(axis_ticks(m,limits(m,'bar',primary)),collapse='; '),character(1)),
+  primary_bar_lower=vapply(metrics,function(m)limits(m,'bar',primary)[1],numeric(1)),
+  primary_bar_upper=vapply(metrics,function(m)limits(m,'bar',primary)[2],numeric(1)),
+  sensitivity_bar_lower=vapply(metrics,function(m)limits(m,'bar',sensitivity)[1],numeric(1)),
+  sensitivity_bar_upper=vapply(metrics,function(m)limits(m,'bar',sensitivity)[2],numeric(1)),
+  overlay_bar_lower=vapply(metrics,function(m)limits(m,'bar',primary,TRUE)[1],numeric(1)),
+  overlay_bar_upper=vapply(metrics,function(m)limits(m,'bar',primary,TRUE)[2],numeric(1)),
+  x_axis_label=x_axis_label,font_size=font_size,bar_width=bar_width,gridlines=show_grid,
   primary_n=nrow(primary),expanded_n=nrow(sensitivity),stringsAsFactors=FALSE)
 utils::write.csv(settings,file.path(main_dir,'Figure_Settings.csv'),row.names=FALSE,na='')
 means_qa<-do.call(rbind,lapply(metrics,function(m){
@@ -381,6 +426,8 @@ readme<-c('MAIN FIGURES - quick selection','',
   'Figures are organized as Primary/Secondary > Excluded/Included/Overlay.',
   'Excluded/Included refer only to the user-defined sensitivity cohort, not to excluded participants being permanently dropped.',
   'Y-axis tick spacing comes from main_figures.y_axis.steps; pump/earnings default to 10.',
+  'Bars use the next tick above the largest visible confidence limit, not raw participant maxima; advanced plots retain full observed ranges.',
+  'Appearance: x_axis_label, font_size, bar_width and gridlines are configurable in main_figures.appearance.',
   'The figure filenames have no embedded titles; caption them in Word.',
   'The figure index identifies which figures are in 00_MAIN_FIGURES vs Other_Figures.',
   'Edit the explicitly selected main_figures.yml for the next render.',

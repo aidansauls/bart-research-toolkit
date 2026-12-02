@@ -1,6 +1,6 @@
 # BART Research Toolkit
 
-**v0.1.0 — initial public software release (Windows/R).**
+**v0.1.1 — figure presentation update (Windows/R).**
 
 A configuration-driven R toolkit for Balloon Analogue Risk Task (BART) data verification, scoring, analysis, reproducible reporting, prospective power and participant-cell factorial analysis. Supports PsyToolkit wide exports and generic long intended/actual formats. Bundled raw example data and the verification workbook are newly generated fictional data; no output from them constitutes research inference.
 
@@ -42,9 +42,9 @@ Category suggestions are driven by explicit profile `category_review.yml` mappin
 
 If you use the toolkit to collect, process, score, analyze, visualize, or report research, please cite the software in any resulting publication, thesis, presentation, or research report. Specify the exact release or commit used, and cite the original BART literature separately when applicable. For modified versions, identify the upstream release and the modifications.
 
-Suggested citation (initial release):
+Suggested citation (current release):
 
-> Sauls, A. BART Research Toolkit (Version 0.1.0) [Computer software]. GitHub. https://github.com/aidansauls/bart-research-toolkit/releases/tag/v0.1.0
+> Sauls, A. BART Research Toolkit (Version 0.1.1) [Computer software]. GitHub. https://github.com/aidansauls/bart-research-toolkit/releases/tag/v0.1.1
 
 Use GitHub’s **Cite this repository** control or [CITATION.cff](CITATION.cff) for citation metadata. The academic citation request is separate from the MIT license conditions. Do not imply that the author endorses a particular study or its conclusions.
 

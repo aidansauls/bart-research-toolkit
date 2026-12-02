@@ -1,5 +1,12 @@
 # Changelog
 
+## v0.1.1 — manuscript figure presentation
+
+- Configurable axis labels, font sizes, bar widths and gridlines for the paired-summary figure renderer.
+- Bar-chart axes use visible means and confidence intervals, with configured tick steps and zero included. Distribution plots retain observation coverage.
+- Preserve confidence-interval formulas, scientific values and existing figure routing by default; optional selected-only rendering.
+- Add fictional regression coverage for per-cohort visible axis geometry and presentation settings.
+
 ## v0.1.0 — initial public release
 
 - Configuration-driven wide and long BART input adapters, intended- and actual-pump scoring, validation, review and approved-analysis safeguards.

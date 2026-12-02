@@ -24,6 +24,8 @@ utils::write.csv(base,file.path(folder,'Primary_Participant_Summaries.csv'),row.
 utils::write.csv(expanded,file.path(folder,'Sensitivity_color_recognition_Participant_Summaries.csv'),row.names=FALSE)
 cfg<-yaml::read_yaml(cfgfile);cfg$main_figures$selected<-names(cfg$main_figures$names);cfg$main_figures$render<-list(advanced=TRUE,bar_95ci=TRUE,overlay_bar=TRUE,overlay_advanced=TRUE);cfg$main_figures$dpi<-96;cfg$main_figures$primary_size<-c(4.5,3.6);cfg$main_figures$secondary_size<-c(7,5.4)
 cfg$main_figures$primary_axis<-c(20,90)
+cfg$main_figures$appearance<-list(x_axis_label='Condition',font_size=17,bar_width=.76,gridlines=FALSE)
+cfg$main_figures$render_only_selected<-FALSE
 cfg$main_figures$cohort_labels<-list(primary='Primary cohort',sensitivity='Expanded cohort')
 cfg$main_figures$y_axis<-list(steps=list(intended_pumps=10,earnings=10,explosions=5,actual_pumps=10,intended_sd=5))
 quick<-file.path(root,'test_config.yml');yaml::write_yaml(cfg,quick)
@@ -117,3 +119,25 @@ stopifnot(!dir.exists(file.path(external,'Private_Report','03_Processed')))
 external_index<-utils::read.csv(file.path(external,'00_MAIN_FIGURES','Figure_Index.csv'))
 stopifnot(nrow(external_index)==12L,all(file.exists(external_index$destination)))
 cat('EXTERNAL PROCESSED CSV INPUT RENDER PASSED\n')
+
+# Presentation regression: all plotted bounds cover their own CI geometry,
+# not the raw participant maxima or an undrawn cohort.
+for(m in metrics){
+ z<-settings[settings$outcome==m,,drop=FALSE]; pp<-values[values$outcome==m & values$cohort=='Primary',,drop=FALSE]
+ ss<-values[values$outcome==m & values$cohort=='Sensitivity',,drop=FALSE]
+ step<-z$y_axis_step
+ for(k in c('primary','sensitivity','overlay')){
+  visible<-switch(k,primary=pp,sensitivity=ss,overlay=rbind(pp,ss))
+  hi<-max(0,visible$gray_mean,visible$red_mean,visible$gray_ci_high,visible$red_ci_high)
+  lo<-min(0,visible$gray_mean,visible$red_mean,visible$gray_ci_low,visible$red_ci_low)
+  q<-function(x){v<-x/step;if(abs(v-round(v))<=1e-10)round(v)else v}
+  expected_hi<-if(hi>0)(floor(q(hi))+1)*step else 0
+  expected_lo<-if(lo<0)(ceiling(q(lo))-1)*step else 0
+  if(expected_lo==expected_hi)expected_hi<-expected_lo+step
+  stopifnot(isTRUE(all.equal(z[[paste0(k,'_bar_upper')]],expected_hi)),
+            isTRUE(all.equal(z[[paste0(k,'_bar_lower')]],expected_lo)))
+ }
+}
+stopifnot(all(settings$x_axis_label=='Condition'),all(settings$font_size==17),
+          all(settings$bar_width==.76),all(!settings$gridlines))
+cat('VISIBLE CI AXIS BOUNDS AND DEFAULT APPEARANCE PASS\n')
