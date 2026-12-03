@@ -199,6 +199,7 @@ try {
  foreach($f in @($figureRaw,$reportRaw,$auditRaw)){Need $f}
  CopyTree (Join-Path $figRoot 'Primary') '01_Figures\Primary'
  CopyTree (Join-Path $figRoot 'Secondary') '01_Figures\Secondary'
+ foreach($preset in @('Manuscript','Poster')){CopyTree (Join-Path $figRoot $preset) ('01_Figures\'+$preset)}
  CopyTree (Join-Path $renderRoot 'Other_Figures') '01_Figures\Other_Unselected'
  CopyOne (Join-Path $figRoot 'READ_ME_FIRST.txt') '01_Figures\README.txt'
  foreach($f in @('Figure_Values_And_CIs.csv','Figure_Settings.csv','Overlay_Mean_Lines.csv')){
@@ -245,12 +246,12 @@ try {
    figure_id=$fig.figure_id;cohort=$fig.cohort;style=$fig.style
    relative_to_build_root=$relative
    primary_n=$fig.n_primary;sensitivity_n=$fig.n_sensitivity
-   ci_method=$fig.ci_method
+   ci_method=$fig.ci_method;layout=$fig.layout;outcome=$fig.outcome;presentation=$fig.presentation;base_figure_id=$fig.base_figure_id
   }
  }
  $canonical|Export-Csv -LiteralPath (Join-Path $publication '01_Figures\Figure_Index.csv') -NoTypeInformation -Encoding UTF8
  # Mandatory completeness checks BEFORE publishing the output folder.
- if($canonical.Count -ne 12){throw ('Expected exactly 12 canonical figures, found '+$canonical.Count)}
+ if($canonical.Count -lt 1 -or @($canonical.figure_id | Sort-Object -Unique).Count -ne $canonical.Count -or @($canonical.relative_to_build_root | Sort-Object -Unique).Count -ne $canonical.Count){throw 'Missing or duplicate canonical figure index entries'}
  foreach($fig in $canonical){if((Get-Item -LiteralPath (Join-Path $publication $fig.relative_to_build_root)).Length -lt 1000){throw 'Figure appears empty'}}
  foreach($name in @('Primary_Outcome_Tests.csv','Sensitivity_Outcome_Tests.csv')){
   $p=Join-Path $publication ('02_Results\'+$name);Need $p

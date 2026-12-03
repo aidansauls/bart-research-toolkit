@@ -1,5 +1,13 @@
 # Changelog
 
+## v0.1.2 — secondary figure variants and presentation presets
+
+- Render individual secondary outcomes and 1×4 rows in both existing styles for primary, sensitivity and overlay cohorts. Retain the original 2×2 grids.
+- Independently configurable layout switches, selected-family expansion, variable figure counts through complete reports and results publishing.
+- Add separate configurable manuscript/poster presentations, both enabled in new paired-report examples; retain old configuration paths.
+- Provide one-launcher figure and starter configuration commands, grouped configuration and internal-script guides.
+- Preserve the existing cohort data, confidence intervals, scoring and analysis.
+
 ## v0.1.1 — manuscript figure presentation
 
 - Configurable axis labels, font sizes, bar widths and gridlines for the paired-summary figure renderer.
@@ -17,3 +25,7 @@
 - Explicit configurable category-review mappings, stable association-report schemas, and versioned citation metadata.
 
 This is the first public source history. See README for supported platforms and limitations.
+
+### v0.1.2 candidate refinement
+- Centered secondary panel titles, increased axis/title spacing, wrapped legend labels and one shared legend per multi-panel plot.
+- Emit the dashboard figure-count badge as a contiguous HTML fragment; test both full and reduced figure counts.

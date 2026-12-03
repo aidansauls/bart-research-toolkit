@@ -62,7 +62,8 @@ try {
   if($validation.Count -ne 1 -or $validation[0].validation -ne 'PASS') {throw 'Source complete report has no PASS validation record'}
   if(([bool]$Synthetic) -ne ([string]$validation[0].is_synthetic_demo -eq 'True')){throw 'Synthetic and real report status do not agree'}
   $fig=@(Import-Csv -LiteralPath (Join-Path $SourceFolder '01_Figures\Figure_Index.csv'))
-  if($fig.Count -ne 12){throw ('Expected 12 manuscript figures; found '+$fig.Count)}
+  if($fig.Count -lt 1 -or @($fig.figure_id | Sort-Object -Unique).Count -ne $fig.Count -or @($fig.relative_to_build_root | Sort-Object -Unique).Count -ne $fig.Count){throw 'Missing or duplicate manuscript figure index entries'}
+  if($validation[0].PSObject.Properties.Name -contains 'figure_count'){if([int]$validation[0].figure_count -ne $fig.Count){throw 'Figure count does not match completed build'}}
   foreach($row in $fig){
    $rel=[string]$row.relative_to_build_root
    if(-not $rel.StartsWith('01_Figures/',[StringComparison]::Ordinal) -or $rel.Contains('..')){throw ('Unsafe figure index path: '+$rel)}
@@ -90,7 +91,9 @@ try {
   AddNamed '06_Researcher_Audit\02_Outcome_Differences_By_Researcher.csv' '01_Results\05_Researcher_Checks\Means_SDs_Pvalues_By_Researcher.csv' 'Exploratory subgroup outcome summaries by researcher'
   AddNamed '06_Researcher_Audit\03_Researcher_Heterogeneity_Tests.csv' '01_Results\05_Researcher_Checks\Between_Researcher_Differences.csv' 'Order-adjusted diagnostic tests; no causal inference'
   AddFolder (Join-Path $SourceFolder '01_Figures\Primary') '02_Figures\Primary' 'Primary-outcome publication figure'
-  AddFolder (Join-Path $SourceFolder '01_Figures\Secondary') '02_Figures\Secondary' 'Four-panel secondary-outcome figure'
+  AddFolder (Join-Path $SourceFolder '01_Figures\Secondary') '02_Figures\Secondary' 'Secondary outcome figures and layouts'
+  foreach($preset in @('Manuscript','Poster')){AddFolder (Join-Path $SourceFolder ('01_Figures\'+$preset)) ('02_Figures\'+$preset) ('Canonical '+$preset+' figures')}
+  AddFolder (Join-Path $SourceFolder '01_Figures\Other_Unselected') '02_Figures\Other_Unselected' 'Unselected enabled manuscript figure variants'
   AddFolder (Join-Path $SourceFolder '01_Figures\Exploratory') '02_Figures\Exploratory' 'Exploratory timing/researcher diagnostic figure'
   AddFolder (Join-Path $SourceFolder '03_Clean_Data') '03_Data\Participant_Level' 'Clean participant-level analysis data'
   AddNamed '00_OUTCOME_DICTIONARY.csv' '03_Data\Outcome_Dictionary.csv' 'Definitions and units for all outcomes'

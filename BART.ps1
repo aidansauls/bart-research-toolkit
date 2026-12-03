@@ -249,7 +249,7 @@ function ShowStatus {
 function ShowMenu {
  while($true){
   Write-Host '';Write-Host 'BART v59 | ONE WORKSPACE';Write-Host '--------------------------'
-  Write-Host '  1) Run synthetic example (full 12-figure report)'
+  Write-Host '  1) Run synthetic example (full configurable figure report)'
   Write-Host '  2) Start new study: choose config and data, then review'
   Write-Host '  3) Continue participant review'
   Write-Host '  4) Analyze a reviewed study and build results'

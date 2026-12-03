@@ -62,7 +62,7 @@ if(!file.exists(fixture))stop('Bundled synthetic verification workbook missing',
 if(!file.copy(fixture,file.path(private,'01_Verification','00_Verification_Master.xlsx'),overwrite=TRUE))
  stop('Cannot copy bundled synthetic verification workbook',call.=FALSE)
 # Early schema-and-content preflight: the demo must match the real verified
-# workbook contract BEFORE spending time rendering 12 figures. This checks
+# workbook contract BEFORE spending time rendering the configured figures. This checks
 # the fixture actually shipped, not just expected column names in this code.
 if(!requireNamespace('readxl',quietly=TRUE))
  stop('Demo preflight requires readxl (already required by the audit)',call.=FALSE)

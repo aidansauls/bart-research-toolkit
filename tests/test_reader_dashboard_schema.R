@@ -19,7 +19,7 @@ run_dashboard_contract<-function(){
  write('04_Demographics/00_Any_Association.csv',data.frame(cohort=cohort,predictor='example',tested=0L,p_below_0_05=0L,BH_below_0_05=0L,smallest_p=NA_real_,smallest_p_outcome='',smallest_p_BH=NA_real_))
  write('06_Researcher_Audit/02_Outcome_Differences_By_Researcher.csv',data.frame(cohort=cohort,researcher='fixture',outcome='mean_intended_pumps',n=3L,gray_mean=6,gray_sd=2,red_mean=7,red_sd=2,mean_red_minus_gray=1,ci_lower=NA_real_,ci_upper=NA_real_,paired_p_two_sided=NA_real_,paired_test_status='descriptive_only'))
  write('05_Exploratory/02_Reaction_Time/RT_Exploratory_Condition_Comparison.csv',data.frame(cohort=cohort,measure='median',n_paired=3,paired_red_minus_gray=.1,two_sided_p=NA_real_,test_status='not_estimable'))
- write('01_Figures/Figure_Index.csv',data.frame(relative_to_build_root=paste0('01_Figures/fixture',1:12,'.png'),figure_id=paste0('fixture',1:12),cohort='Primary',style='example'))
+ write('01_Figures/Figure_Index.csv',data.frame(relative_to_build_root=paste0('01_Figures/fixture',1:42,'.png'),figure_id=paste0('fixture',1:42),cohort='Primary',style='example'))
  run<-function(fail=FALSE){
   out<-file.path(root,'00_READ_THIS_FIRST.html');unlink(out)
   log<-suppressWarnings(system2(rscript,c('--vanilla',shQuote(script),shQuote(root)),stdout=TRUE,stderr=TRUE))
@@ -29,7 +29,12 @@ run_dashboard_contract<-function(){
   stopifnot(file.exists(out));paste(readLines(out,warn=FALSE,encoding='UTF-8'),collapse='\n')
  }
  write(assocfile,ar);html<-run()
- stopifnot(grepl('0.3000',html,fixed=TRUE),grepl('3 participants added back',html,fixed=TRUE),grepl('N/A',html,fixed=TRUE))
+ stopifnot(grepl('0.3000',html,fixed=TRUE),grepl('3 participants added back',html,fixed=TRUE),grepl('All 42 canonical manuscript figures',html,fixed=TRUE),grepl('<b>42</b>Canonical figures',html,fixed=TRUE),grepl('N/A',html,fixed=TRUE))
+ stopifnot(grepl('href="01_Figures/fixture42.png"',html,fixed=TRUE))
+ write('01_Figures/Figure_Index.csv',data.frame(relative_to_build_root=paste0('01_Figures/',rep(c('Manuscript','Poster'),each=42),'/fixture',1:84,'.png'),figure_id=paste0('fixture',1:84),cohort='Primary',style='example',presentation=rep(c('manuscript','poster'),each=42)))
+ html<-run();stopifnot(grepl('<b>84</b>Canonical figures',html,fixed=TRUE),grepl('<th>Presentation</th>',html,fixed=TRUE),grepl('href="01_Figures/Poster/fixture84.png"',html,fixed=TRUE))
+ write('01_Figures/Figure_Index.csv',data.frame(relative_to_build_root='01_Figures/fixture1.png',figure_id='fixture1',cohort='Primary',style='example'))
+ html<-run();stopifnot(grepl('All 1 canonical manuscript figures',html,fixed=TRUE),grepl('<b>1</b>Canonical figures',html,fixed=TRUE))
  ar$p<-NA_real_;ar$p_BH<-NA_real_;ar$effect<-NA_real_;ar$reason_not_tested<-'small_sample'
  write(assocfile,ar);html<-run();stopifnot(grepl('No matching rows.',html,fixed=TRUE))
  ar$reason_not_tested<-NULL;write(assocfile,ar);run(TRUE)

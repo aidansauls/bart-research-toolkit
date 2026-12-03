@@ -1,7 +1,7 @@
 # Single user-facing launcher. All legacy launchers remain intact and callable, but can be hidden from Explorer.
 [CmdletBinding()]
 param(
- [ValidateSet('Menu','Smoke','Example','Examples','New','Review','Analyze','Report','Explore','Release','Open','Doctor','Setup','Status','Config','ShowLegacy','HideLegacy','Help','Plan','Stats','TestStats','Factorial')]
+ [ValidateSet('Menu','Smoke','Example','Examples','New','Review','Analyze','Report','Explore','Release','Open','Doctor','Setup','Status','Config','ShowLegacy','HideLegacy','Help','Plan','Stats','TestStats','Factorial','Figures','NewConfig')]
  [string]$Action='Menu',
  [string]$RunName='',
  [string]$DataPath='',
@@ -122,9 +122,11 @@ function Dispatch(){
   'Release'{ $args=@('-RepositoryRoot',$repo);if($NoOpen){$args+='-NoOpen'};RunFile (Join-Path $PSScriptRoot 'Build-PublicRelease.ps1') $args }
   'ShowLegacy'{Hide $true}
   'HideLegacy'{Hide $false}
+  'NewConfig'{RunFile (Join-Path $repo 'scripts\CreateStudyConfig.ps1') @()}
+  'Figures'{if(-not $RunName){throw 'Supply -RunName for figure rendering'};$a=@('-RunName',$RunName);if($ConfigPath){$a+=@('-ConfigPath',$ConfigPath)};RunFile (Join-Path $repo 'RunFigures.ps1') $a}
   'Setup'{RunFile (Join-Path $repo 'scripts\Setup-R.ps1') @()}
   'Open'{Legacy 'Open'}
-  'Help'{Write-Host 'BART.bat -Action Smoke [-StrictReal] [-PublicOnly] [-DataPath path] [-ConfigPath path] [-RunName name]';Write-Host 'BART.bat -Action Example|Examples|Review|Analyze|Report|Explore|Release|Doctor|Open|Setup|ShowLegacy|Plan|Stats|TestStats|Factorial'}
+  'Help'{Write-Host 'BART.bat -Action Smoke [-StrictReal] [-PublicOnly] [-DataPath path] [-ConfigPath path] [-RunName name]';Write-Host 'BART.bat -Action Example|Examples|Review|Analyze|Report|Explore|Release|Doctor|Open|Setup|ShowLegacy|Plan|Stats|TestStats|Factorial|NewConfig|Figures'}
   default{Legacy $Action}
  }
 }

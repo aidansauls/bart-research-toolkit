@@ -56,6 +56,7 @@ complete_suite/tests/Synthetic_Verification_Master.xlsx
 complete_suite/tests/test_association_audit.R
 complete_suite/tests/test_main_figures.R
 complete_suite/tests/test_readable_report.R
+configs/README.md
 configs/examples/association_demo/association_audit.yml
 configs/examples/fictional_actual/analysis.yml
 configs/examples/fictional_actual/experiment.yml
@@ -123,6 +124,7 @@ scripts/Export-BARTReports.ps1
 scripts/Find-Rscript.ps1
 scripts/Normalize-RosterIntegerIDs.R
 scripts/Normalize-TeamRoster.R
+scripts/README.md
 scripts/Render-MainFigures.R
 scripts/Resolve-Interactive-R.ps1
 scripts/Resolve-MainFigureInputs.ps1

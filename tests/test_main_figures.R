@@ -24,7 +24,9 @@ utils::write.csv(base,file.path(folder,'Primary_Participant_Summaries.csv'),row.
 utils::write.csv(expanded,file.path(folder,'Sensitivity_color_recognition_Participant_Summaries.csv'),row.names=FALSE)
 cfg<-yaml::read_yaml(cfgfile);cfg$main_figures$selected<-names(cfg$main_figures$names);cfg$main_figures$render<-list(advanced=TRUE,bar_95ci=TRUE,overlay_bar=TRUE,overlay_advanced=TRUE);cfg$main_figures$dpi<-96;cfg$main_figures$primary_size<-c(4.5,3.6);cfg$main_figures$secondary_size<-c(7,5.4)
 cfg$main_figures$primary_axis<-c(20,90)
+cfg$main_figures$presentations<-NULL # verify older configs retain original locations
 cfg$main_figures$appearance<-list(x_axis_label='Condition',font_size=17,bar_width=.76,gridlines=FALSE)
+cfg$main_figures$secondary_layouts<-list(individual=FALSE,grid_2x2=TRUE,row_1x4=FALSE)
 cfg$main_figures$render_only_selected<-FALSE
 cfg$main_figures$cohort_labels<-list(primary='Primary cohort',sensitivity='Expanded cohort')
 cfg$main_figures$y_axis<-list(steps=list(intended_pumps=10,earnings=10,explosions=5,actual_pumps=10,intended_sd=5))
@@ -139,5 +141,72 @@ for(m in metrics){
  }
 }
 stopifnot(all(settings$x_axis_label=='Condition'),all(settings$font_size==17),
-          all(settings$bar_width==.76),all(!settings$gridlines))
+          all(settings$bar_width==.76),all(!settings$gridlines),
+          all(settings$panel_spacing_pt==14),all(settings$center_panel_titles),all(settings$shared_panel_legend))
 cat('VISIBLE CI AXIS BOUNDS AND DEFAULT APPEARANCE PASS\n')
+
+# Full variant registry, per-layout switch, and selected-only routing.
+variant_root<-file.path(pdir,'Variants');dir.create(variant_root,recursive=TRUE,showWarnings=FALSE)
+cfg$main_figures$selected<-names(cfg$main_figures$names)
+cfg$main_figures$secondary_layouts<-list(individual=TRUE,grid_2x2=TRUE,row_1x4=TRUE,row_size=c(24,6.5))
+cfg$main_figures$primary_size<-c(6,5);cfg$main_figures$secondary_size<-c(10,8)
+run_variants<-function(){
+ yaml::write_yaml(cfg,quick)
+ result<-system2(rscript,c(shQuote(renderer),shQuote(variant_root),shQuote(quick),shQuote(folder)),stdout=TRUE,stderr=TRUE)
+ cat(paste(result,collapse='\n'),'\n');status<-attr(result,'status');if(is.null(status))status<-0L
+ stopifnot(status==0L)
+ x<-utils::read.csv(file.path(variant_root,'00_MAIN_FIGURES','Figure_Index.csv'))
+ stopifnot(!anyDuplicated(x$figure_id),!anyDuplicated(x$destination),all(file.exists(x$destination)),all(file.info(x$destination)$size>1000))
+ x
+}
+x<-run_variants();stopifnot(nrow(x)==42L)
+for(co in c('primary','sensitivity','comparison'))for(st in c('bar','advanced')){
+ z<-x[x$cohort==co & x$style==st,,drop=FALSE]
+ stopifnot(nrow(z)==7L,sum(z$layout=='individual')==4L,sum(z$layout=='grid_2x2')==1L,sum(z$layout=='row_1x4')==1L,sum(z$layout=='individual_primary')==1L)
+ stopifnot(setequal(z$outcome[z$layout=='individual'],metrics[-1]))
+ for(i in which(z$layout=='individual')){
+  v<-values[values$outcome==z$outcome[i] & values$cohort=='Primary',,drop=FALSE]
+  stopifnot(isTRUE(all.equal(z$difference_primary[i],v$paired_difference,tolerance=1e-10)))
+ }
+}
+new_values<-utils::read.csv(file.path(variant_root,'00_MAIN_FIGURES','Figure_Values_And_CIs.csv'))
+stopifnot(isTRUE(all.equal(new_values,values,tolerance=1e-12)))
+# Read PNG IHDR dimensions without needing an extra R package.
+png_dims<-function(f){con<-file(f,'rb');on.exit(close(con));seek(con,16L);readBin(con,'integer',n=2L,size=4L,endian='big')}
+for(f in x$destination[x$layout=='row_1x4'])stopifnot(identical(png_dims(f),as.integer(c(24,6.5)*96)))
+# Disable individual and 2x2 while retaining rows; stale indexed images removed.
+cfg$main_figures$secondary_layouts$individual<-FALSE;cfg$main_figures$secondary_layouts$grid_2x2<-FALSE
+x<-run_variants();stopifnot(nrow(x)==12L,sum(x$layout=='row_1x4')==6L,all(x$layout%in%c('row_1x4','individual_primary')))
+stopifnot(length(list.files(variant_root,pattern='\\.png$',recursive=TRUE))==12L)
+# A specific individual variant can be selected independently.
+cfg$main_figures$secondary_layouts$individual<-TRUE;cfg$main_figures$secondary_layouts$row_1x4<-FALSE
+cfg$main_figures$selected<-'secondary_bar_95ci_earnings';cfg$main_figures$render_only_selected<-TRUE
+cfg$main_figures$appearance$panel_spacing_pt<-18
+cfg$main_figures$appearance$center_panel_titles<-FALSE
+cfg$main_figures$appearance$shared_panel_legend<-FALSE
+x<-run_variants();stopifnot(nrow(x)==1L,x$figure_id=='secondary_bar_95ci_earnings',x$outcome==metrics[2])
+new_settings<-utils::read.csv(file.path(variant_root,'00_MAIN_FIGURES','Figure_Settings.csv'))
+stopifnot(all(new_settings$panel_spacing_pt==18),all(!new_settings$center_panel_titles),all(!new_settings$shared_panel_legend))
+stopifnot(length(list.files(variant_root,pattern='\\.png$',recursive=TRUE))==1L)
+cat('ALL SECONDARY VARIANTS, LAYOUT SWITCHES, PNG DIMENSIONS, CI PARITY AND STALE CLEANUP PASS\n')
+
+# Explicit presets: all 84 plots, two settings records per outcome, unchanged CIs.
+cfg$main_figures$selected<-names(cfg$main_figures$names)
+cfg$main_figures$render_only_selected<-FALSE
+cfg$main_figures$secondary_layouts<-list(individual=TRUE,grid_2x2=TRUE,row_1x4=TRUE,row_size=c(24,6.5))
+cfg$main_figures$appearance<-list(x_axis_label='Condition',font_size=17,bar_width=.76,gridlines=FALSE)
+cfg$main_figures$presentations<-list(manuscript=list(enabled=TRUE),poster=list(enabled=TRUE))
+x<-run_variants();stopifnot(nrow(x)==84L,all(table(x$presentation)==42L),all(table(x$base_figure_id)==2L))
+stopifnot(all(grepl('/Manuscript/',x$destination[x$presentation=='manuscript'],fixed=TRUE)),all(grepl('/Poster/',x$destination[x$presentation=='poster'],fixed=TRUE)))
+ps<-utils::read.csv(file.path(variant_root,'00_MAIN_FIGURES','Figure_Settings.csv'))
+stopifnot(nrow(ps)==10L,all(ps$font_size[ps$presentation=='manuscript']==17),all(ps$font_size[ps$presentation=='poster']==26),all(ps$stroke_scale[ps$presentation=='poster']==1.25))
+stopifnot(isTRUE(all.equal(utils::read.csv(file.path(variant_root,'00_MAIN_FIGURES','Figure_Values_And_CIs.csv')),values,tolerance=1e-12)))
+for(id in unique(x$base_figure_id)){
+ z<-x[x$base_figure_id==id,];stopifnot(identical(png_dims(z$destination[1]),png_dims(z$destination[2])),!identical(unname(tools::md5sum(z$destination)[1]),unname(tools::md5sum(z$destination)[2])))
+}
+cfg$main_figures$presentations$manuscript$enabled<-FALSE
+cfg$main_figures$presentations$poster$appearance<-list(font_size=28)
+cfg$main_figures$selected<-'secondary_bar_95ci_earnings';cfg$main_figures$render_only_selected<-TRUE
+x<-run_variants();stopifnot(nrow(x)==1L,x$presentation=='poster',x$figure_id=='poster__secondary_bar_95ci_earnings')
+ps<-utils::read.csv(file.path(variant_root,'00_MAIN_FIGURES','Figure_Settings.csv'));stopifnot(all(ps$font_size==28),length(list.files(variant_root,pattern='[.]png$',recursive=TRUE))==1L)
+cat('DUAL PRESENTATIONS, POSTER ONLY, OVERRIDES, CI PARITY AND CLEANUP PASS\n')

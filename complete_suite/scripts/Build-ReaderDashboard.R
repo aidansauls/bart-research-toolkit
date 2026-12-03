@@ -16,7 +16,7 @@ anyassoc<-readit('04_Demographics/00_Any_Association.csv')
 research<-readit('06_Researcher_Audit/02_Outcome_Differences_By_Researcher.csv')
 rt<-readit('05_Exploratory/02_Reaction_Time/RT_Exploratory_Condition_Comparison.csv')
 figs<-readit('01_Figures/Figure_Index.csv')
-if(nrow(prim)!=5 || nrow(sens)!=5 || nrow(figs)!=12 || nrow(counts)!=12L)
+if(nrow(prim)!=5 || nrow(sens)!=5 || nrow(figs)<1 || anyDuplicated(figs$figure_id) || anyDuplicated(figs$relative_to_build_root) || nrow(counts)!=12L)
  stop('Dashboard refused incomplete results or missing significance families',call.=FALSE)
 if(!all(c('Primary','Secondary','Exploratory')%in%unique(counts$outcome_family)))
  stop('Dashboard missing one or more outcome families',call.=FALSE)
@@ -83,11 +83,12 @@ assoc_best<-assoc[is.finite(assoc$p),,drop=FALSE]
 assoc_best<-assoc_best[order(assoc_best$p_BH,assoc_best$p),,drop=FALSE]
 rs<-research[research$outcome=='mean_intended_pumps',,drop=FALSE]
 rs<-rs[order(rs$cohort,rs$researcher),,drop=FALSE]
-figs<-figs[order(figs$relative_to_build_root),,drop=FALSE]
+if(!"presentation"%in%names(figs))figs$presentation<-"manuscript"
+figs<-figs[order(figs$presentation,figs$relative_to_build_root),,drop=FALSE]
 figs$open<-vapply(seq_len(nrow(figs)),function(i)link(figs$relative_to_build_root[[i]],'View PNG'),character(1))
-figure_html<-paste0('<div class="scroll"><table><thead><tr><th>Figure</th><th>Cohort</th><th>Style</th><th>Location</th></tr></thead><tbody>',
+figure_html<-paste0('<div class="scroll"><table><thead><tr><th>Figure</th><th>Cohort</th><th>Style</th><th>Presentation</th><th>Location</th></tr></thead><tbody>',
  paste(vapply(seq_len(nrow(figs)),function(i)paste0('<tr><td>',esc(figs$figure_id[[i]]),'</td><td>',esc(figs$cohort[[i]]),
- '</td><td>',esc(figs$style[[i]]),'</td><td>',figs$open[[i]],'</td></tr>'),character(1)),collapse=''),'</tbody></table></div>')
+ '</td><td>',esc(figs$style[[i]]),'</td><td>',esc(figs$presentation[[i]]),'</td><td>',figs$open[[i]],'</td></tr>'),character(1)),collapse=''),'</tbody></table></div>')
 
 start<-c(
 '<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">',
@@ -112,7 +113,7 @@ link('04_Demographics/00_Subgroup_Paired_Results.csv','Subgroup means, SD and p'
 link('04_Demographics/00_Association_Overview.csv','Demographic association p-values'),
 link('00_FILE_INDEX.csv','Every file'),'</div></div>',
 '<div class="stats"><div class="stat"><b>',fmtInt(primary_n),'</b>Primary participants</div><div class="stat"><b>',fmtInt(sensitivity_n),
-'</b>Sensitivity participants</div><div class="stat"><b>12</b>Canonical figures</div><div class="stat"><b>',
+'</b>Sensitivity participants</div>',paste0('<div class="stat"><b>',fmtInt(nrow(figs)),'</b>Canonical figures</div>'),'<div class="stat"><b>',
 fmtInt(nrow(sub)),'</b>Subgroup/outcome rows</div></div>',
 '<div class="warn"><strong>Inference status:</strong> the approved source statistics may still be marked TEST / PROVISIONAL. Passing the pipeline does not authorize presenting these as confirmed study inference. Read ',
 link('02_Results/00_Analysis_Status.txt','Analysis Status'),'. Subgroup and researcher tests are exploratory; small cells have no inferential p-value.</div>',
@@ -156,7 +157,7 @@ section('Correlations among outcomes',
  '<p>',link('05_Exploratory/01_Correlations/Pairwise_Outcome_Associations/Primary_Pairwise.csv','Primary cohort correlations'),
  ' · ',link('05_Exploratory/01_Correlations/Pairwise_Outcome_Associations/Sensitivity_Pairwise.csv','Sensitivity correlations'),'</p>')),
 '<h2>4. Figures and verification</h2>',
-section('All 12 canonical manuscript figures',figure_html,TRUE),
+section(paste('All',nrow(figs),'canonical manuscript figures'),figure_html,TRUE),
 section('Verification, provenance and detailed data',
  paste0('<p>Native versus recomputed values are <strong>verification diagnostics</strong>, not independent behavioral outcomes.</p>',
  '<p>',link('07_Verification/Native_vs_Recomputed.csv','Native vs recomputed'),

@@ -230,3 +230,5 @@
 !/tools/test_fictional_fixtures.py
 !/tools/test_independent_materialization.py
 !/tools/verify_public_source.py
+!/configs/README.md
+!/scripts/README.md

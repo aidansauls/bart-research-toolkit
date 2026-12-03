@@ -1,5 +1,8 @@
+# Copy this file before editing. Enhanced paired-summary figure options only.
+# Set enabled switches to false to omit unneeded figures or presentations.
 main_figures:
   enabled: true
+  # Figure IDs: selected families also promote enabled secondary variants.
   selected:
   - primary_advanced
   - primary_bar_95ci
@@ -19,10 +22,33 @@ main_figures:
     font_size: 17
     bar_width: 0.76
     gridlines: false
+    panel_spacing_pt: 14
+    center_panel_titles: true
+    shared_panel_legend: true
+  # Generate both sets; change enabled to false to skip one.
+  # Poster font is larger on the same canvas, not simply higher DPI.
+  presentations:
+    manuscript:
+      enabled: true
+    poster:
+      enabled: true
+      appearance:
+        font_size: 26
+        bold_axis_text: true
+        stroke_scale: 1.25
+        legend_font_size: 18
+        legend_wrap_width: 18
+  # Secondary layout switches; row_size is inches (width, height).
+  secondary_layouts:
+    individual: true
+    grid_2x2: true
+    row_1x4: true
+    row_size: [24, 6.5]
   render_only_selected: false
   cohort_labels:
     primary: Fictional base cohort
     sensitivity: Fictional expanded cohort
+  # Tick intervals and scientific axis limits; shared by both presentations.
   y_axis:
     steps:
       intended_pumps: 15
@@ -35,6 +61,7 @@ main_figures:
     bar_95ci: true
     overlay_bar: true
     overlay_advanced: true
+  # Confidence interval method is a scientific setting, not a font setting.
   ci_method: within_subject_morey
   ci_level: 0.95
   primary_axis:

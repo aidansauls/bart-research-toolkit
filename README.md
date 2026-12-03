@@ -1,6 +1,6 @@
 # BART Research Toolkit
 
-**v0.1.1 — figure presentation update (Windows/R).**
+**v0.1.2 — configurable secondary layouts and manuscript/poster presentations (Windows/R).**
 
 A configuration-driven R toolkit for Balloon Analogue Risk Task (BART) data verification, scoring, analysis, reproducible reporting, prospective power and participant-cell factorial analysis. Supports PsyToolkit wide exports and generic long intended/actual formats. Bundled raw example data and the verification workbook are newly generated fictional data; no output from them constitutes research inference.
 
@@ -14,7 +14,26 @@ Use Windows PowerShell 5.1 and R (4.5.x is the baseline; other platforms are not
 .\BART.bat -Action Smoke -PublicOnly -SkipRelease -NoOpen
 ```
 
-One user-facing launcher, `BART.bat`. `Examples` runs all three raw adapters; `Example` builds an enhanced fictional report and trial dynamics. `Plan`, `Factorial`, `TestStats` exercise prospective calculations and participant-cell models. `New -DataPath ... -ConfigPath ... -RunName ...` snapshots explicitly selected data/config; `Review`, `Analyze`, and `Report` use saved run names. `Explore` requires a saved run or explicit trial input and name. Keep private data/config and runs in a separate installation, not a Git checkout.
+Use `BART.bat` for the normal workflow. The other root-level scripts are compatibility entry points, not setup steps. See [configuration and file locations](configs/README.md) and the [internal script map](scripts/README.md).
+
+### Start your own study
+
+Use a **separate extracted release**, outside Git. Run the fictional examples first. Create `study_data` in that installation and put your source export there. Use `NewConfig` to copy an example into `study_configs`; edit the new copy, not the example. Choose the template that matches the actual trial mechanics and columns. The wizard is a starter, not an automatic validator of experimental design.
+
+```powershell
+.\BART.bat -Action NewConfig
+.\BART.bat -Action New -RunName MyStudy -DataPath .\study_data\my_export.csv -ConfigPath .\study_configs\MyStudy
+.\BART.bat -Action Review -RunName MyStudy
+.\BART.bat -Action Analyze -RunName MyStudy
+.\BART.bat -Action Report -RunName MyStudy
+.\BART.bat -Action Open
+```
+
+Review and certify only correct decisions. `New` may already open review. For paired-summary enhanced reports, supply the compatible report configurations separately; see the configuration guide. For figure-only regeneration from an approved paired run use `BART.bat -Action Figures -RunName MyStudy -ConfigPath <path-to-main_figures.yml>`; no statistical rerun is needed. Generic designs retain their supported generic outputs; the enhanced figure renderer is not a general arbitrary-factor renderer.
+
+### Optional demonstrations and statistical tools
+
+`Examples` runs the three raw adapters. `Example` builds the enhanced fictional paired report and trial dynamics. `Plan`, `Factorial`, and `TestStats` exercise power and participant-cell models. `Explore` requires a saved run or explicit trial input and name.
 
 ```powershell
 .\BART.bat -Action Examples -NoOpen
@@ -32,7 +51,7 @@ See [release and development workflow](docs/PUBLIC_RELEASE_GUIDE.md), [factorial
 
 ## Presentation settings
 
-The optional publication templates and generic canonical report defaults use independently selected colors, axis steps and panels. To reproduce prior research presentation, explicitly specify its original presentation policy in the private profile; defaults are not a reproducibility guarantee. Statistical settings and scoring are unaffected.
+The optional publication templates and generic canonical report defaults use independently selected colors, axis steps and panels. To reproduce prior research presentation, explicitly specify its original presentation policy in the private profile; defaults are not a reproducibility guarantee. Statistical settings and scoring are unaffected. The paired-summary renderer defaults to individual secondary figures, 2×2 grids and 1×4 rows for all three cohort views and both styles. New paired-report example profiles enable both manuscript (17 pt) and poster (26 pt) presentations, yielding 84 canonical PNGs when all layouts/styles are enabled. Older profiles without `presentations` keep their existing manuscript-only paths. Disable presentations and layouts independently in `main_figures.presentations` and `main_figures.secondary_layouts`; see the [figure configuration guide](configs/examples/figure_demo/MAIN_FIGURES_CONFIGURATION_GUIDE.md).
 
 ## Category review
 
@@ -44,7 +63,7 @@ If you use the toolkit to collect, process, score, analyze, visualize, or report
 
 Suggested citation (current release):
 
-> Sauls, A. BART Research Toolkit (Version 0.1.1) [Computer software]. GitHub. https://github.com/aidansauls/bart-research-toolkit/releases/tag/v0.1.1
+> Sauls, A. BART Research Toolkit (Version 0.1.2) [Computer software]. GitHub. https://github.com/aidansauls/bart-research-toolkit/releases/tag/v0.1.2
 
 Use GitHub’s **Cite this repository** control or [CITATION.cff](CITATION.cff) for citation metadata. The academic citation request is separate from the MIT license conditions. Do not imply that the author endorses a particular study or its conclusions.
 

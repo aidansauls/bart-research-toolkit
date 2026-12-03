@@ -71,7 +71,7 @@ try{
   'All three tests used generated fictional participant data.',
   'Automatic preflight is enabled ONLY in the copied test profiles inside this folder.',
   'Consult the results subfolder of this test receipt for generated core-engine reports.',
-  'The specialized 12-figure demo is a separate command: BART.bat -Action Example.'
+  'The specialized enhanced figure demo is a separate command: BART.bat -Action Example.'
  )
  $passed=$true
  Write-Host '';Write-Host 'ALL THREE PUBLIC SYNTHETIC RAW-INPUT TESTS PASSED.'

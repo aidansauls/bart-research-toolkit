@@ -2,6 +2,8 @@
 
 ## Near term
 
+- Consolidate historical helper paths into role-based folders with tested compatibility launchers; expand manuscript/poster presets to generic and exploratory plot engines.
+
 - Improve source-only update and rollback tooling for existing local installations, preserving approved-run provenance; validate in isolation before applying updates.
 - Embed version-specific software citation and provenance metadata more consistently in generated reports.
 - Expand validation across platforms and designs; continue local smoke and historical regression tests before releases.
