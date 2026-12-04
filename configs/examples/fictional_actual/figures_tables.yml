@@ -1,3 +1,5 @@
+# Copy the entire example profile before editing. See configs/README.md.
+# OUTPUT OPTIONS: select tables and file formats. These settings do not change the scoring or statistical tests.
 tables:
   csv: true
   xlsx: true
@@ -9,6 +11,7 @@ tables:
   - primary_secondary_tests
   - trial_descriptives
   - experiment_overall
+# OUTPUT OPTIONS: generic figures use these settings; enhanced paired plots use main_figures.yml.
 figures:
   png: true
   svg: false
@@ -21,6 +24,7 @@ figures:
   - condition_violin
   - secondary_actual_mean
   - secondary_earned_dollars
+# PRESENTATION: adjust colors without changing the analysis.
 colors:
   intervention: '#197C89'
   control: '#C39237'

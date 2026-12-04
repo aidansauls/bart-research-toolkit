@@ -232,3 +232,12 @@
 !/tools/verify_public_source.py
 !/configs/README.md
 !/scripts/README.md
+!/scripts/config/New-ReportConfig.ps1
+!/scripts/runtime/Find-Rscript.ps1
+!/scripts/runtime/Resolve-Interactive-R.ps1
+!/scripts/runtime/Run-R.ps1
+!/scripts/runtime/Run-RegressionAudit.ps1
+!/scripts/runtime/Run-Reports.ps1
+!/scripts/runtime/Run-Simulations.ps1
+!/scripts/runtime/Setup-R.ps1
+!/tests/test_runtime_layout.ps1

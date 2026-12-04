@@ -1,12 +1,16 @@
 # Single user-facing launcher. All legacy launchers remain intact and callable, but can be hidden from Explorer.
 [CmdletBinding()]
 param(
- [ValidateSet('Menu','Smoke','Example','Examples','New','Review','Analyze','Report','Explore','Release','Open','Doctor','Setup','Status','Config','ShowLegacy','HideLegacy','Help','Plan','Stats','TestStats','Factorial','Figures','NewConfig')]
+ [ValidateSet('Menu','Smoke','Example','Examples','New','Review','Analyze','Report','Explore','Release','Open','Doctor','Setup','Status','Config','ShowLegacy','HideLegacy','Help','Plan','Stats','TestStats','Factorial','Figures','NewConfig','NewReportConfig')]
  [string]$Action='Menu',
  [string]$RunName='',
  [string]$DataPath='',
  [string]$ConfigPath='',
  [string]$TrialsPath='',
+ [string]$RosterPath='',
+ [string]$ReportZip='',
+ [string]$ReportConfigDir='',
+ [switch]$CoreOnly,
  [switch]$StrictReal,
  [switch]$PublicOnly,
  [switch]$SkipRelease,
@@ -24,13 +28,15 @@ function RunFile([string]$file,[string[]]$arguments){
 }
 function Legacy([string]$name){
  $arguments=@('-Action',$name)
- if($RunName -and $name -in @('Analyze','Review','Report')){$arguments+=@('-RunName',$RunName)}
+ if($RunName -and $name -in @('Analyze','Review','Report','Open')){$arguments+=@('-RunName',$RunName)}
  if($name -eq 'New'){
   if($ConfigPath){$arguments+=@('-ProfilePath',$ConfigPath)}
   if($DataPath){$arguments+=@('-InputPath',$DataPath)}
   if($RunName){$arguments+=@('-RunName',$RunName)}
+  if($RosterPath){$arguments+=@('-RosterPath',$RosterPath)}
   if($SkipReview){$arguments+='-SkipReview'}
  }
+ if($ReportZip -and $name -in @('Report','Analyze')){$arguments+=@('-ReportZip',$ReportZip)}
  if($NoOpen -or $name -in @('Doctor','Examples')){$arguments+='-NoOpen'}
  RunFile $legacy $arguments
 }
@@ -61,41 +67,60 @@ function Expansion([string]$kind){
  RunFile (Join-Path $repo 'scripts\v61\Run.ps1') $a
 }
 function ShowMenu(){
+ $items=[ordered]@{
+  '1'=@('Setup','Install/check R packages')
+  '2'=@('Examples','Try fictional raw-data examples')
+  '3'=@('NewConfig','Copy a study configuration')
+  '4'=@('New','Register a study and review data')
+  '5'=@('Review','Review/certify a saved run')
+  '6'=@('Analyze','Analyze an approved run')
+  '7'=@('Report','Build reports from an approved run')
+  '8'=@('Figures','Regenerate enhanced figures only')
+  '9'=@('Open','Open published results')
+  '10'=@('NewReportConfig','Copy enhanced-report configurations')
+  '11'=@('Example','Try the enhanced fictional report')
+  '12'=@('Doctor','Check the environment')
+  '13'=@('Plan','Plan sample size/power')
+  '14'=@('Explore','Explore saved trial data')
+  '15'=@('Stats','Expanded statistical tables')
+  '16'=@('Factorial','Factorial analysis (see guide)')
+  '17'=@('Smoke','Developer: public-only regression tests')
+  '18'=@('Release','Developer: build source-only release archive')
+  '19'=@('Help','Show command-line help')
+ }
  while($true){
   Write-Host ''
-  Write-Host 'BART RESEARCH TOOLKIT' -ForegroundColor Cyan
-  Write-Host '  1  Smoke test (examples + real study + GitHub release candidate)'
-  Write-Host '  2  Run synthetic reporting example'
-  Write-Host '  3  Build approved study report + trial dynamics'
-  Write-Host '  4  Run exploratory trial analyses only'
-  Write-Host '  5  Open latest report'
-  Write-Host '  6  Build clean public source ZIP'
-  Write-Host '  7  Advanced original workspace'
-  Write-Host '  8  Show/hide legacy launchers'
-  Write-Host '  9  Plan a study (power and required N)'
-  Write-Host '  10 Expanded statistical tables from a processed report'
-  Write-Host '  11 Statistical reference and synthetic workflow tests'
-  Write-Host '  12 Factorial analysis (synthetic mixed-design example)'
+  Write-Host 'BART RESEARCH TOOLKIT - STUDY WORKFLOW' -ForegroundColor Cyan
+  foreach($key in $items.Keys){Write-Host ('  '+$key+'  '+$items[$key][1])}
   Write-Host '  Q  Quit'
   $choice=(Read-Host 'Choose').Trim().ToUpperInvariant()
   if($choice -eq 'Q'){return}
-  switch($choice){
-   '1'{$name=Read-Host ('Approved run ['+$RunName+']');if($name){$RunName=$name};$Action='Smoke';$StrictReal=$true;break}
-   '2'{$Action='Example';break}
-   '3'{$name=Read-Host ('Approved run ['+$RunName+']');if($name){$RunName=$name};$Action='Report';break}
-   '4'{$name=Read-Host ('Run name ['+$RunName+']');if($name){$RunName=$name};$Action='Explore';break}
-   '5'{$Action='Open';break}
-   '6'{$Action='Release';break}
-   '7'{RunFile $legacy @();continue}
-   '8'{$v=Read-Host 'Show legacy launchers again? Y=show, N=hide';Hide ($v -match '^(?i)y');continue}
-   '9'{$Action='Plan';break}
-   '10'{$name=Read-Host ('Saved run ['+$RunName+']');if($name){$RunName=$name};$Action='Stats';break}
-   '11'{$Action='TestStats';break}
-   '12'{$Action='Factorial';break}
-   default{Write-Host 'Invalid option.';continue}
+  if(-not $items.Contains($choice)){Write-Host 'Invalid option.';continue}
+  $selected=[string]$items[$choice][0]
+  # Use a fresh process per command; no stale run name or config from a prior menu choice.
+  $a=@('-Action',$selected)
+  if($selected -in @('Analyze','Report','Figures','Explore','Stats')){
+   $name=(Read-Host 'Saved run name (blank cancels)').Trim()
+   if(-not $name){continue}
+   $a+=@('-RunName',$name)
   }
-  try{Dispatch}catch{Write-Host ('ERROR: '+$_.Exception.Message) -ForegroundColor Red}
-  $Action='Menu'
+  if($selected -in @('Analyze','Report')){
+   $a+='-CoreOnly'
+   $dir=(Read-Host 'Optional enhanced report config folder (blank uses saved/default config)').Trim()
+   if($dir){$a+=@('-ReportConfigDir',$dir)}
+  }
+  if($selected -eq 'Figures'){
+   $file=(Read-Host 'Optional main_figures.yml path (blank uses saved/default config)').Trim()
+   if($file){$a+=@('-ConfigPath',$file)}
+  }
+  if($selected -eq 'New'){
+   $name=(Read-Host 'New run name (blank generates a name)').Trim()
+   if($name){$a+=@('-RunName',$name)}
+   $roster=(Read-Host 'Optional researcher roster path (blank skips)').Trim()
+   if($roster){$a+=@('-RosterPath',$roster)}
+  }
+  if($selected -eq 'Smoke'){$a+=@('-PublicOnly','-NoOpen')}
+  try{RunFile $PSCommandPath $a}catch{Write-Host ('ERROR: '+$_.Exception.Message) -ForegroundColor Red}
  }
 }
 function Dispatch(){
@@ -117,17 +142,27 @@ function Dispatch(){
   'TestStats'{Expansion 'Test'}
   'Explore'{Explore $RunName}
   'Example'{Legacy 'Example';Explore 'SYNTHETIC_COMPLETE_DEMO'}
-  'Report'{if(-not $RunName){throw 'Supply -RunName for complete reporting'};Legacy 'Report';Explore $RunName;Expansion 'Stats'}
-  'Analyze'{if(-not $RunName){throw 'Supply -RunName for analysis'};Legacy 'Analyze';try{Explore $RunName}catch{if($RunName -ceq 'SYNTHETIC_COMPLETE_DEMO' -or $env:BART_REQUIRE_TRIAL_DYNAMICS -eq '1'){throw};Write-Warning ('Generic analysis complete; trial appendix failed or unsupported: '+$_.Exception.Message)}}
+  'Report'{if(-not $RunName){throw 'Supply -RunName for complete reporting'};Legacy 'Report';if(-not $CoreOnly){Explore $RunName;Expansion 'Stats'}}
+  'Analyze'{if(-not $RunName){throw 'Supply -RunName for analysis'};Legacy 'Analyze';if($CoreOnly){return};try{Explore $RunName}catch{if($RunName -ceq 'SYNTHETIC_COMPLETE_DEMO' -or $env:BART_REQUIRE_TRIAL_DYNAMICS -eq '1'){throw};Write-Warning ('Generic analysis complete; trial appendix failed or unsupported: '+$_.Exception.Message)}}
   'Release'{ $args=@('-RepositoryRoot',$repo);if($NoOpen){$args+='-NoOpen'};RunFile (Join-Path $PSScriptRoot 'Build-PublicRelease.ps1') $args }
   'ShowLegacy'{Hide $true}
   'HideLegacy'{Hide $false}
   'NewConfig'{RunFile (Join-Path $repo 'scripts\CreateStudyConfig.ps1') @()}
-  'Figures'{if(-not $RunName){throw 'Supply -RunName for figure rendering'};$a=@('-RunName',$RunName);if($ConfigPath){$a+=@('-ConfigPath',$ConfigPath)};RunFile (Join-Path $repo 'RunFigures.ps1') $a}
-  'Setup'{RunFile (Join-Path $repo 'scripts\Setup-R.ps1') @()}
+  'NewReportConfig'{$a=@();if($RunName){$a+=@('-Name',$RunName)};RunFile (Join-Path $repo 'scripts\config\New-ReportConfig.ps1') $a}
+  'Figures'{if(-not $RunName){throw 'Supply -RunName for figure rendering'};$a=@('-RunName',$RunName);if($ConfigPath){$a+=@('-ConfigPath',$ConfigPath)};if($ReportZip){$a+=@('-ReportZip',$ReportZip)};RunFile (Join-Path $repo 'RunFigures.ps1') $a}
+  'Setup'{RunFile (Join-Path $repo 'scripts\runtime\Setup-R.ps1') @()}
   'Open'{Legacy 'Open'}
-  'Help'{Write-Host 'BART.bat -Action Smoke [-StrictReal] [-PublicOnly] [-DataPath path] [-ConfigPath path] [-RunName name]';Write-Host 'BART.bat -Action Example|Examples|Review|Analyze|Report|Explore|Release|Doctor|Open|Setup|ShowLegacy|Plan|Stats|TestStats|Factorial|NewConfig|Figures'}
+  'Help'{Write-Host 'BART.bat -Action Smoke [-StrictReal] [-PublicOnly] [-DataPath path] [-ConfigPath path] [-RunName name]';Write-Host 'BART.bat -Action Example|Examples|Review|Analyze|Report|Explore|Release|Doctor|Open|Setup|ShowLegacy|Plan|Stats|TestStats|Factorial|NewConfig|NewReportConfig|Figures';Write-Host 'New: -RunName name -ConfigPath folder -DataPath file [-RosterPath file]';Write-Host 'Analyze/Report: -RunName name [-CoreOnly] [-ReportConfigDir folder] [-ReportZip file]';Write-Host 'Figures: -RunName name [-ConfigPath main_figures.yml] [-ReportZip file]';Write-Host 'Open: [-RunName name] [-NoOpen]'}
   default{Legacy $Action}
  }
 }
-try{Dispatch}catch{Write-Host ('BART ERROR: '+$_.Exception.Message) -ForegroundColor Red;exit 1}
+try{
+ Set-Location -LiteralPath $repo
+ if($ReportConfigDir){
+  $resolved=(Resolve-Path -LiteralPath $ReportConfigDir -ErrorAction Stop).ProviderPath
+  if(-not(Test-Path -LiteralPath $resolved -PathType Container)){throw 'Report config must be a folder'}
+  foreach($name in @('main_figures.yml','report_view.yml','association_audit.yml')){if(-not(Test-Path -LiteralPath (Join-Path $resolved $name) -PathType Leaf)){throw ('Missing report configuration: '+$name)}}
+  $env:BART_REPORT_CONFIG_DIR=$resolved
+ }
+ Dispatch
+}catch{Write-Host ('BART ERROR: '+$_.Exception.Message) -ForegroundColor Red;exit 1}

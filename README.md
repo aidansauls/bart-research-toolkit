@@ -1,6 +1,6 @@
 # BART Research Toolkit
 
-**v0.1.2 — configurable secondary layouts and manuscript/poster presentations (Windows/R).**
+**v0.1.3 — guided study workflow and organized runtime helpers (Windows/R).**
 
 A configuration-driven R toolkit for Balloon Analogue Risk Task (BART) data verification, scoring, analysis, reproducible reporting, prospective power and participant-cell factorial analysis. Supports PsyToolkit wide exports and generic long intended/actual formats. Bundled raw example data and the verification workbook are newly generated fictional data; no output from them constitutes research inference.
 
@@ -14,7 +14,7 @@ Use Windows PowerShell 5.1 and R (4.5.x is the baseline; other platforms are not
 .\BART.bat -Action Smoke -PublicOnly -SkipRelease -NoOpen
 ```
 
-Use `BART.bat` for the normal workflow. The other root-level scripts are compatibility entry points, not setup steps. See [configuration and file locations](configs/README.md) and the [internal script map](scripts/README.md).
+Double-click `BART.bat` (or run `.\BART.bat -Action Menu`) for a numbered study workflow, or use the commands below. Use `BART.bat` for the normal workflow. The other root-level scripts are compatibility entry points, not setup steps. See [configuration and file locations](configs/README.md) and the [internal script map](scripts/README.md).
 
 ### Start your own study
 
@@ -24,12 +24,18 @@ Use a **separate extracted release**, outside Git. Run the fictional examples fi
 .\BART.bat -Action NewConfig
 .\BART.bat -Action New -RunName MyStudy -DataPath .\study_data\my_export.csv -ConfigPath .\study_configs\MyStudy
 .\BART.bat -Action Review -RunName MyStudy
-.\BART.bat -Action Analyze -RunName MyStudy
-.\BART.bat -Action Report -RunName MyStudy
-.\BART.bat -Action Open
+.\BART.bat -Action Analyze -RunName MyStudy -CoreOnly
+.\BART.bat -Action Open -RunName MyStudy
 ```
 
-Review and certify only correct decisions. `New` may already open review. For paired-summary enhanced reports, supply the compatible report configurations separately; see the configuration guide. For figure-only regeneration from an approved paired run use `BART.bat -Action Figures -RunName MyStudy -ConfigPath <path-to-main_figures.yml>`; no statistical rerun is needed. Generic designs retain their supported generic outputs; the enhanced figure renderer is not a general arbitrary-factor renderer.
+Review and certify only correct decisions. `New` may already open review. `Analyze` already builds a report; use `Report` to regenerate one without scoring again. `-CoreOnly` suppresses separate trial/statistical appendices, not the core analysis or configured enhanced report. For compatible paired-summary enhanced reports, copy a separate editable template bundle and check all labels, predictors and outcome settings:
+
+```powershell
+.\BART.bat -Action NewReportConfig -RunName MyStudy_Report
+.\BART.bat -Action Report -RunName MyStudy -CoreOnly -ReportConfigDir .\study_configs\MyStudy_Report
+```
+
+This bundle is not a general raw-factorial reporting template. For optional roster input, add `-RosterPath` to `New`. For direct results paths without opening Explorer use `Open -RunName MyStudy -NoOpen`. For figure-only regeneration from an approved paired run use `BART.bat -Action Figures -RunName MyStudy -ConfigPath <path-to-main_figures.yml>`; no statistical rerun is needed. Generic designs retain their supported generic outputs; the enhanced figure renderer is not a general arbitrary-factor renderer.
 
 ### Optional demonstrations and statistical tools
 
@@ -63,7 +69,7 @@ If you use the toolkit to collect, process, score, analyze, visualize, or report
 
 Suggested citation (current release):
 
-> Sauls, A. BART Research Toolkit (Version 0.1.2) [Computer software]. GitHub. https://github.com/aidansauls/bart-research-toolkit/releases/tag/v0.1.2
+> Sauls, A. BART Research Toolkit (Version 0.1.3) [Computer software]. GitHub. https://github.com/aidansauls/bart-research-toolkit/releases/tag/v0.1.3
 
 Use GitHub’s **Cite this repository** control or [CITATION.cff](CITATION.cff) for citation metadata. The academic citation request is separate from the MIT license conditions. Do not imply that the author endorses a particular study or its conclusions.
 

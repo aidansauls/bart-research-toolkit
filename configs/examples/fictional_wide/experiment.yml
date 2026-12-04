@@ -1,3 +1,5 @@
+# Copy the entire example profile before editing. See configs/README.md.
+# REQUIRED: match your input columns, condition mapping, and order codes to the actual export.
 source:
   format: wide
   path: example_data/fictional_wide.csv
@@ -18,6 +20,7 @@ source:
     - steady_choice_%02d
     variable:
     - variable_choice_%02d
+# REQUIRED: match the experimental design, number of trials, and target range.
 design:
   type: within
   condition_names:
@@ -26,6 +29,7 @@ design:
   trials_per_condition: 9
   min_target: 1
   max_target: 72
+# REQUIRED: match burst thresholds, response type, and payout rules to your task.
 mechanics:
   response_type: intended
   threshold_source: fixed

@@ -1,3 +1,10 @@
+# v0.1.3
+
+- Organize shared R runtime implementations under `scripts/runtime/`, with compatibility entry points.
+- Make the main menu follow the normal research workflow; expose roster, explicit report configuration and results-path options.
+- Provide a separate enhanced-report configuration copier and annotate example profiles without changing their values.
+- Correct the interactive bridge probe path. No scoring, statistical or figure-rendering code changes.
+
 # Changelog
 
 ## v0.1.2 — secondary figure variants and presentation presets

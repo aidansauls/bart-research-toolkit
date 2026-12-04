@@ -1,3 +1,5 @@
+# Copy the entire example profile before editing. See configs/README.md.
+# REQUIRED: match your input columns, condition mapping, and order codes to the actual export.
 source:
   format: long
   path: example_data/fictional_actual.csv
@@ -20,6 +22,7 @@ source:
     decision_ms: latency_ms
     exploded: burst_flag
     earned_cents: reward_minor
+# REQUIRED: match the experimental design, number of trials, and target range.
 design:
   type: between
   condition_names:
@@ -28,6 +31,7 @@ design:
   trials_per_condition: 8
   min_target: 1
   max_target: 64
+# REQUIRED: match burst thresholds, response type, and payout rules to your task.
 mechanics:
   response_type: actual
   threshold_source: column

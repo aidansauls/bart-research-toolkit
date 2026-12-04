@@ -140,6 +140,14 @@ scripts/Workspace-Configure.R
 scripts/Workspace-Organize.ps1
 scripts/Workspace-Select.ps1
 scripts/Workspace-SelfTest.ps1
+scripts/config/New-ReportConfig.ps1
+scripts/runtime/Find-Rscript.ps1
+scripts/runtime/Resolve-Interactive-R.ps1
+scripts/runtime/Run-R.ps1
+scripts/runtime/Run-RegressionAudit.ps1
+scripts/runtime/Run-Reports.ps1
+scripts/runtime/Run-Simulations.ps1
+scripts/runtime/Setup-R.ps1
 scripts/setup_packages.R
 scripts/v59/Build-PublicRelease.ps1
 scripts/v59/Doctor-R.R
@@ -196,6 +204,7 @@ tests/test_main_figures.R
 tests/test_optional_survey_layout.R
 tests/test_readable_report.R
 tests/test_reader_dashboard_schema.R
+tests/test_runtime_layout.ps1
 tests/test_starter_profiles.ps1
 tests/test_v44_safety.R
 tests/test_v45_demographics.R

@@ -1,4 +1,6 @@
+# Copy the entire example profile before editing. See configs/README.md.
 mode: interactive
+# REVIEW SAFETY: leave automatic approval disabled for research. Synthetic tests only may override it.
 allow_automatic: false
 exclude_mechanical_mismatches: true
 show_color_responses_at_start: false

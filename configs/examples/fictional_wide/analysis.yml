@@ -1,6 +1,9 @@
+# Copy the entire example profile before editing. See configs/README.md.
+# INFERENCE GATE: start in testing mode. Enable research inference only after checking the design, data and approval.
 sample_status: testing
 enable_inference: false
 allow_provisional_tests: false
+# REQUIRED: define the comparison direction and reference condition; do not change after seeing results without documenting it.
 contrasts:
 - name: variable_minus_steady
   treatment: variable
@@ -10,6 +13,7 @@ confidence_level: 0.95
 minimum_n: 4
 secondary_adjustment: holm
 wilcoxon_sensitivity: true
+# REQUIRED: register primary and secondary outcomes before confirmatory analysis.
 outcomes:
 - name: explosion_rate
   primary: true
@@ -17,11 +21,13 @@ outcomes:
   primary: false
 - name: earned_dollars
   primary: false
+# OPTIONAL: control aggregate reporting; these settings do not change the certified sample.
 aggregate_reporting:
   enabled: true
   by_assigned_group: true
   separate_workbooks: true
   output_mode: aggregates_only
+# OPTIONAL: configure demographic bins and exploratory methods.
 demographics:
   age_breaks:
   - 18

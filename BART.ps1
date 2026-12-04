@@ -63,19 +63,22 @@ function State([string]$name){
 function GetProfile {
  if($ProfilePath){$candidate=$ProfilePath.Trim('"')}
  else {
-  $base=Join-Path $repo 'configs'
-  $profiles=@(Get-ChildItem -LiteralPath $base -Recurse -File -Filter 'experiment.yml'|Where-Object {
-   $d=$_.DirectoryName;$ok=$true
-   foreach($needed in @('survey.yml','processing.yml','analysis.yml','figures_tables.yml')){
-    if(-not(Test-Path -LiteralPath (Join-Path $d $needed) -PathType Leaf)){$ok=$false}
+  $profiles=@(foreach($base in @((Join-Path $repo 'study_configs'),(Join-Path $repo 'configs'))){
+   if(Test-Path -LiteralPath $base -PathType Container){
+    Get-ChildItem -LiteralPath $base -Recurse -File -Filter 'experiment.yml'|Where-Object {
+     $d=$_.DirectoryName;$ok=$true
+     foreach($needed in @('survey.yml','processing.yml','analysis.yml','figures_tables.yml')){
+      if(-not(Test-Path -LiteralPath (Join-Path $d $needed) -PathType Leaf)){$ok=$false}
+     }
+     $ok
+    }|Sort-Object DirectoryName
    }
-   $ok
-  }|Sort-Object DirectoryName)
+  })
   if($profiles.Count -eq 0){throw 'No usable study profiles found in configs'}
   Write-Host '';Write-Host 'CHOOSE STUDY DESIGN (these are templates, NOT datasets):'
   for($i=0;$i -lt $profiles.Count;$i++){
    $d=$profiles[$i].DirectoryName
-   $desc=if($d -match 'fictional_wide'){'Fictional wide, intended pumps'}elseif($d -match 'fictional_long'){'Long format, intended pumps'}elseif($d -match 'fictional_actual'){'Long format, actual pumps'}else{'Custom configured profile'}
+   $desc=if($d.StartsWith((Join-Path $repo 'study_configs')+[IO.Path]::DirectorySeparatorChar,[StringComparison]::OrdinalIgnoreCase)){'Your copied/custom profile'}elseif($d -match 'fictional_wide'){'Fictional wide, intended pumps'}elseif($d -match 'fictional_long'){'Long format, intended pumps'}elseif($d -match 'fictional_actual'){'Long format, actual pumps'}else{'Custom configured profile'}
    Write-Host ('  '+($i+1)+') '+$d+' | '+$desc)
   }
   $n=0;$choice=(Read-Host 'Profile number').Trim()
@@ -216,7 +219,8 @@ function OpenResult([string]$name){
  $root=[IO.Path]::GetFullPath((Split-Path -Parent $path))
  if(-not([IO.Path]::GetFullPath($folder).StartsWith($root+[IO.Path]::DirectorySeparatorChar,[StringComparison]::OrdinalIgnoreCase))){throw 'Latest results pointer outside expected folder'}
  if(-not(Test-Path -LiteralPath $folder -PathType Container)){throw 'Latest report folder was moved or deleted'}
- Start-Process -FilePath explorer.exe -ArgumentList ('"'+$folder+'"')
+ Write-Host ('RESULTS FOLDER: '+$folder)
+ if(-not $NoOpen){Start-Process -FilePath explorer.exe -ArgumentList ('"'+$folder+'"')}
 }
 function Doctor {
  Write-Host 'BART v59 ENVIRONMENT CHECK'

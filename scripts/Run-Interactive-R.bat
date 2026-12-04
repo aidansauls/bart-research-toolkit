@@ -18,7 +18,7 @@ if not defined R_LIBS_USER (
 echo Using R: %BART_RSCRIPT%
 echo R package library: %R_LIBS_USER%
 if /I "%~1"=="--probe" (
-    "%BART_RSCRIPT%" "tests	erminal_input_probe.R"
+    "%BART_RSCRIPT%" "tests\terminal_input_probe.R"
     exit /b %ERRORLEVEL%
 )
 rem Direct CMD-to-R launch is essential; PowerShell 5.1 does not forward

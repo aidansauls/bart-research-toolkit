@@ -1,3 +1,5 @@
+# Copy the entire example profile before editing. See configs/README.md.
+# OUTPUT LOCATION: paths are interpreted by the runner; keep outputs separate from raw data.
 output_directory: outputs
 participant_number_column: session_key
 require_participant_number: true
