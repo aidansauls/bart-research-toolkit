@@ -238,3 +238,5 @@ tools/independent_demo.py
 tools/test_fictional_fixtures.py
 tools/test_independent_materialization.py
 tools/verify_public_source.py
+scripts/config/New-StudyConfig.ps1
+tests/test_named_config_and_navigation.ps1

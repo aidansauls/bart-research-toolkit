@@ -1,3 +1,9 @@
+# v0.1.4
+
+- Copy named starter profiles noninteractively, preserving examples and inference safeguards.
+- Navigate directly to published result sections; reject missing sections and linked result paths.
+- Add fictional launcher regression tests. No scientific or rendering changes.
+
 # v0.1.3
 
 - Organize shared R runtime implementations under `scripts/runtime/`, with compatibility entry points.

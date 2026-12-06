@@ -241,3 +241,5 @@
 !/scripts/runtime/Run-Simulations.ps1
 !/scripts/runtime/Setup-R.ps1
 !/tests/test_runtime_layout.ps1
+!/scripts/config/New-StudyConfig.ps1
+!/tests/test_named_config_and_navigation.ps1

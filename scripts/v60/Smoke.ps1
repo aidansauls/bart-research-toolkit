@@ -128,7 +128,7 @@ Step 'Three raw-data examples + three YAML profiles' {
  if($data.Count -ne 3 -or @($data|Where-Object {$_.status -ne 'PASS'}).Count){throw ('Examples receipt does not contain three PASS cases: '+$receipt)}
  Copy-Item -LiteralPath $receipt -Destination (Join-Path $dir 'PUBLIC_EXAMPLE_RECEIPT.csv')
 }
-Step 'Enhanced synthetic complete report and twelve figures' {
+Step 'Enhanced synthetic complete report and configured figure variants' {
  Call (Join-Path $repo 'BART.ps1') @('-Action','Example','-NoOpen') '03_enhanced_demo.log'
  $dest=LatestReport 'SYNTHETIC_COMPLETE_DEMO'
  Set-Content -LiteralPath (Join-Path $dir 'ENHANCED_PUBLISHED_LOCATION.txt') -Value $dest

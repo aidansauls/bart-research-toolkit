@@ -26,6 +26,7 @@ function Invoke-BoundaryTest([string]$label,[string]$exe,[string[]]$arguments){
 Push-Location $root
 try{
  Invoke-BoundaryTest 'runtime layout and launcher routing' 'powershell.exe' @('-NoProfile','-ExecutionPolicy','Bypass','-File',(Join-Path $root 'tests\test_runtime_layout.ps1'))
+ Invoke-BoundaryTest 'named configuration and results navigation' 'powershell.exe' @('-NoProfile','-ExecutionPolicy','Bypass','-File',(Join-Path $root 'tests\test_named_config_and_navigation.ps1'))
  Invoke-BoundaryTest 'starter profile wizard' 'powershell.exe' @('-NoProfile','-ExecutionPolicy','Bypass','-File',(Join-Path $root 'tests\test_starter_profiles.ps1'))
  Invoke-BoundaryTest 'R source parse' $RscriptPath @('--vanilla',(Join-Path $root 'scripts\Test-SourceParse.R'))
  # Each test that is safe standalone runs in a new process, no shared test globals.

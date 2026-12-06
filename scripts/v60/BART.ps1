@@ -10,6 +10,8 @@ param(
  [string]$RosterPath='',
  [string]$ReportZip='',
  [string]$ReportConfigDir='',
+ [ValidateSet('WideIntended','LongIntended','LongActual')][string]$Template,
+ [ValidateSet('Root','Tables','Figures','Manuscript','Poster','ExploratoryFigures','Data','Verification','Technical')][string]$ResultSection='Root',
  [switch]$CoreOnly,
  [switch]$StrictReal,
  [switch]$PublicOnly,
@@ -36,6 +38,7 @@ function Legacy([string]$name){
   if($RosterPath){$arguments+=@('-RosterPath',$RosterPath)}
   if($SkipReview){$arguments+='-SkipReview'}
  }
+ if($name -eq 'Open' -and $ResultSection -ne 'Root'){$arguments+=@('-ResultSection',$ResultSection)}
  if($ReportZip -and $name -in @('Report','Analyze')){$arguments+=@('-ReportZip',$ReportZip)}
  if($NoOpen -or $name -in @('Doctor','Examples')){$arguments+='-NoOpen'}
  RunFile $legacy $arguments
@@ -119,6 +122,10 @@ function ShowMenu(){
    $roster=(Read-Host 'Optional researcher roster path (blank skips)').Trim()
    if($roster){$a+=@('-RosterPath',$roster)}
   }
+  if($selected -eq 'Open'){
+   $section=(Read-Host 'Section (Root/Tables/Figures/Manuscript/Poster/ExploratoryFigures/Data/Verification/Technical; blank = Root)').Trim()
+   if($section){$a+=@('-ResultSection',$section)}
+  }
   if($selected -eq 'Smoke'){$a+=@('-PublicOnly','-NoOpen')}
   try{RunFile $PSCommandPath $a}catch{Write-Host ('ERROR: '+$_.Exception.Message) -ForegroundColor Red}
  }
@@ -147,12 +154,18 @@ function Dispatch(){
   'Release'{ $args=@('-RepositoryRoot',$repo);if($NoOpen){$args+='-NoOpen'};RunFile (Join-Path $PSScriptRoot 'Build-PublicRelease.ps1') $args }
   'ShowLegacy'{Hide $true}
   'HideLegacy'{Hide $false}
-  'NewConfig'{RunFile (Join-Path $repo 'scripts\CreateStudyConfig.ps1') @()}
+  'NewConfig'{
+   if($RunName -or $Template -or $DataPath){
+    if(-not $RunName -or -not $Template){throw 'Named copy requires both -RunName and -Template (WideIntended, LongIntended, LongActual).'}
+    $a=@('-Name',$RunName,'-Template',$Template);if($DataPath){$a+=@('-DataPath',$DataPath)}
+    RunFile (Join-Path $repo 'scripts\config\New-StudyConfig.ps1') $a
+   }else{RunFile (Join-Path $repo 'scripts\CreateStudyConfig.ps1') @()}
+  }
   'NewReportConfig'{$a=@();if($RunName){$a+=@('-Name',$RunName)};RunFile (Join-Path $repo 'scripts\config\New-ReportConfig.ps1') $a}
   'Figures'{if(-not $RunName){throw 'Supply -RunName for figure rendering'};$a=@('-RunName',$RunName);if($ConfigPath){$a+=@('-ConfigPath',$ConfigPath)};if($ReportZip){$a+=@('-ReportZip',$ReportZip)};RunFile (Join-Path $repo 'RunFigures.ps1') $a}
   'Setup'{RunFile (Join-Path $repo 'scripts\runtime\Setup-R.ps1') @()}
   'Open'{Legacy 'Open'}
-  'Help'{Write-Host 'BART.bat -Action Smoke [-StrictReal] [-PublicOnly] [-DataPath path] [-ConfigPath path] [-RunName name]';Write-Host 'BART.bat -Action Example|Examples|Review|Analyze|Report|Explore|Release|Doctor|Open|Setup|ShowLegacy|Plan|Stats|TestStats|Factorial|NewConfig|NewReportConfig|Figures';Write-Host 'New: -RunName name -ConfigPath folder -DataPath file [-RosterPath file]';Write-Host 'Analyze/Report: -RunName name [-CoreOnly] [-ReportConfigDir folder] [-ReportZip file]';Write-Host 'Figures: -RunName name [-ConfigPath main_figures.yml] [-ReportZip file]';Write-Host 'Open: [-RunName name] [-NoOpen]'}
+  'Help'{Write-Host 'BART.bat -Action Smoke [-StrictReal] [-PublicOnly] [-DataPath path] [-ConfigPath path] [-RunName name]';Write-Host 'BART.bat -Action Example|Examples|Review|Analyze|Report|Explore|Release|Doctor|Open|Setup|ShowLegacy|Plan|Stats|TestStats|Factorial|NewConfig|NewReportConfig|Figures';Write-Host 'New: -RunName name -ConfigPath folder -DataPath file [-RosterPath file]';Write-Host 'Analyze/Report: -RunName name [-CoreOnly] [-ReportConfigDir folder] [-ReportZip file]';Write-Host 'Figures: -RunName name [-ConfigPath main_figures.yml] [-ReportZip file]';Write-Host 'NewConfig: [-RunName name -Template WideIntended|LongIntended|LongActual [-DataPath file]]';Write-Host 'Open: [-RunName name] [-ResultSection Root|Tables|Figures|Manuscript|Poster|ExploratoryFigures|Data|Verification|Technical] [-NoOpen]'}
   default{Legacy $Action}
  }
 }

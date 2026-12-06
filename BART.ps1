@@ -9,6 +9,7 @@ param(
  [string]$ProfilePath='',
  [string]$RosterPath='',
  [string]$ReportZip='',
+ [ValidateSet('Root','Tables','Figures','Manuscript','Poster','ExploratoryFigures','Data','Verification','Technical')][string]$ResultSection='Root',
  [switch]$NoOpen,
  [switch]$SkipReview
 )
@@ -219,8 +220,21 @@ function OpenResult([string]$name){
  $root=[IO.Path]::GetFullPath((Split-Path -Parent $path))
  if(-not([IO.Path]::GetFullPath($folder).StartsWith($root+[IO.Path]::DirectorySeparatorChar,[StringComparison]::OrdinalIgnoreCase))){throw 'Latest results pointer outside expected folder'}
  if(-not(Test-Path -LiteralPath $folder -PathType Container)){throw 'Latest report folder was moved or deleted'}
- Write-Host ('RESULTS FOLDER: '+$folder)
- if(-not $NoOpen){Start-Process -FilePath explorer.exe -ArgumentList ('"'+$folder+'"')}
+ # Resolve only fixed section paths in this published run; never guess or fall back to another run.
+ $sections=@{Root='';Tables='01_Results';Figures='02_Figures';Manuscript='02_Figures\Manuscript';Poster='02_Figures\Poster';ExploratoryFigures='02_Figures\Exploratory';Data='03_Data';Verification='04_Verification';Technical='99_Technical'}
+ $selected=[IO.Path]::GetFullPath($folder)
+ if($sections[$ResultSection]){$selected=Join-Path $selected $sections[$ResultSection]}
+ if(-not(Test-Path -LiteralPath $selected -PathType Container)){throw ('Requested section not generated: '+$ResultSection+'. Use Open -ResultSection Root to inspect available results.')}
+ # Reject linked paths within the repository, including links in a result section.
+ $repoFull=[IO.Path]::GetFullPath($repo).TrimEnd([IO.Path]::DirectorySeparatorChar)
+ $check=$selected
+ while($check -ine $repoFull){
+  if(-not $check.StartsWith($repoFull+[IO.Path]::DirectorySeparatorChar,[StringComparison]::OrdinalIgnoreCase)){throw 'Results path outside installation.'}
+  if((Get-Item -LiteralPath $check -Force).Attributes -band [IO.FileAttributes]::ReparsePoint){throw 'Linked results path; refusing to open.'}
+  $check=Split-Path -Parent $check
+ }
+ Write-Host ('RESULTS FOLDER: '+$selected)
+ if(-not $NoOpen){Start-Process -FilePath explorer.exe -ArgumentList ('"'+$selected+'"')}
 }
 function Doctor {
  Write-Host 'BART v59 ENVIRONMENT CHECK'

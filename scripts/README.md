@@ -10,7 +10,7 @@ Normal users should start at the root README and use `BART.bat`. Do not run ever
 | `scripts/v59/` | Result delivery, publishing and release boundary checks |
 | `scripts/v61/` | Statistical expansion, factorial and power |
 | `scripts/runtime/` | Canonical shared R discovery, setup, execution, simulation, and regression helpers |
-| `scripts/config/` | New enhanced-report configuration copier |
+| `scripts/config/` | Named study starter and enhanced-report configuration copiers |
 | Other `scripts/` | Compatibility forwarding entry points, raw config creation, rendering and workspace helpers |
 | `R/` | Shared scientific engine |
 | `complete_suite/` | Enhanced paired reporting and its own regression fixtures |

@@ -2,6 +2,8 @@
 
 ## Near term
 
+- Named starter copies and direct results-section navigation are implemented in v0.1.4; continue guided configuration validation and role-based script consolidation.
+
 - Continue consolidating historical helper paths into role-based folders (shared R runtime moved; old adapters retained); expand manuscript/poster presets to generic and exploratory plot engines.
 
 - Improve source-only update and rollback tooling for existing local installations, preserving approved-run provenance; validate in isolation before applying updates.

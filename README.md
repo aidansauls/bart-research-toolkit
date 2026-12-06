@@ -1,6 +1,6 @@
 # BART Research Toolkit
 
-**v0.1.3 — guided study workflow and organized runtime helpers (Windows/R).**
+**v0.1.4 — named configuration copies and direct results navigation (Windows/R).**
 
 A configuration-driven R toolkit for Balloon Analogue Risk Task (BART) data verification, scoring, analysis, reproducible reporting, prospective power and participant-cell factorial analysis. Supports PsyToolkit wide exports and generic long intended/actual formats. Bundled raw example data and the verification workbook are newly generated fictional data; no output from them constitutes research inference.
 
@@ -27,6 +27,24 @@ Use a **separate extracted release**, outside Git. Run the fictional examples fi
 .\BART.bat -Action Analyze -RunName MyStudy -CoreOnly
 .\BART.bat -Action Open -RunName MyStudy
 ```
+
+For a noninteractive starter copy, specify a name and a template. This writes only an editable configuration, never imports data or enables inference:
+
+```powershell
+.\BART.bat -Action NewConfig -RunName MyStudy -Template LongIntended -DataPath .\study_data\my_export.csv
+```
+
+Choose `WideIntended`, `LongIntended`, or `LongActual` to match your actual export. If `-DataPath` is omitted the placeholder is `study_data/MyStudy.csv`, not the fictional dataset. The interactive wizard remains available with no arguments. Follow the generated `START_HERE.txt`; actual column mappings and mechanics must be checked manually.
+
+Open specific sections of the latest published run without searching through folders:
+
+```powershell
+.\BART.bat -Action Open -RunName MyStudy -ResultSection Manuscript
+.\BART.bat -Action Open -RunName MyStudy -ResultSection Poster
+.\BART.bat -Action Open -RunName MyStudy -ResultSection Tables -NoOpen
+```
+
+Sections: Root, Tables, Figures, Manuscript, Poster, ExploratoryFigures, Data, Verification, Technical. Missing sections stop with an explanation (for example, generic reports may not have poster figures). This is local navigation, not a new analysis or export.
 
 Review and certify only correct decisions. `New` may already open review. `Analyze` already builds a report; use `Report` to regenerate one without scoring again. `-CoreOnly` suppresses separate trial/statistical appendices, not the core analysis or configured enhanced report. For compatible paired-summary enhanced reports, copy a separate editable template bundle and check all labels, predictors and outcome settings:
 
@@ -69,7 +87,7 @@ If you use the toolkit to collect, process, score, analyze, visualize, or report
 
 Suggested citation (current release):
 
-> Sauls, A. BART Research Toolkit (Version 0.1.3) [Computer software]. GitHub. https://github.com/aidansauls/bart-research-toolkit/releases/tag/v0.1.3
+> Sauls, A. BART Research Toolkit (Version 0.1.4) [Computer software]. GitHub. https://github.com/aidansauls/bart-research-toolkit/releases/tag/v0.1.4
 
 Use GitHub’s **Cite this repository** control or [CITATION.cff](CITATION.cff) for citation metadata. The academic citation request is separate from the MIT license conditions. Do not imply that the author endorses a particular study or its conclusions.
 
